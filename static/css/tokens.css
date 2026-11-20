@@ -1,0 +1,23 @@
+:root {
+  --kn-primary: #5B47F5;
+  --kn-primary-dark: #4433D6;
+  --kn-primary-light: #ECE9FF;
+  --kn-navy: #16123A;
+  --kn-mint: #7CFFB2;
+  --kn-violet: #9B7BFF;
+  --kn-violet-light: #F2EEFF;
+  --kn-bg: #F6F5FC;
+  --kn-white: #FFFFFF;
+  --kn-text: #16123A;
+  --kn-text-muted: #6B668C;
+  --kn-border: #E4E1F2;
+  --kn-success: #0FA968;
+  --kn-success-light: #E3F6EF;
+  --kn-warning: #E89A0C;
+  --kn-warning-light: #FEF3E0;
+  --kn-danger: #E5484D;
+  --kn-danger-light: #FDECEA;
+  --kn-radius: 16px;
+  --kn-font-heading: 'Unbounded', sans-serif;
+  --kn-font-body: 'Manrope', sans-serif;
+}

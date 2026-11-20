@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <title>Заявка преподавателя — KnewIT</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap">
+  <link rel="stylesheet" href="../../static/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="../../static/css/tokens.css">
+  <link rel="stylesheet" href="../../static/css/base.css">
+  <link rel="stylesheet" href="../../static/css/components.css">
+</head>
+<body>
+  <header class="kn-topbar">
+    <div class="container d-flex justify-content-between align-items-center py-3">
+      <a href="login.html" class="kn-logo">
+        <img src="../../static/img/logo.png" alt="KnewIT">
+        <span>
+          <span class="kn-logo-title">KnewIT</span>
+          <span class="kn-logo-sub">Group</span>
+        </span>
+      </a>
+      <a href="login.html" class="font-weight-bold">Уже есть аккаунт? Войти</a>
+    </div>
+  </header>
+
+  <main class="container py-5">
+    <p class="kn-eyebrow mb-2">Регистрация преподавателя</p>
+    <h1 class="mb-2">Заявка преподавателя</h1>
+    <p class="text-muted mb-4">Заполните форму. Права преподавателя откроются после одобрения администратором.</p>
+
+    <div class="row">
+      <div class="col-lg-8 mb-4">
+        <form action="" method="post" class="kn-card">
+          <div class="form-row">
+            <div class="form-group col-md-6">
+              <label for="full_name">Фамилия и имя <span class="kn-required">*</span></label>
+              <input type="text" class="form-control" id="full_name" name="full_name" required>
+            </div>
+            <div class="form-group col-md-6">
+              <label for="email">Email <span class="kn-required">*</span></label>
+              <input type="email" class="form-control" id="email" name="email" required>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group col-md-6">
+              <label for="phone">Телефон <span class="kn-required">*</span></label>
+              <input type="tel" class="form-control" id="phone" name="phone" placeholder="+7 (___) ___-__-__" required>
+            </div>
+            <div class="form-group col-md-6">
+              <label for="direction">Направление <span class="kn-required">*</span></label>
+              <select class="custom-select" id="direction" name="direction" required>
+                <option value="" selected disabled>Выберите направление</option>
+                <option>Python / Django</option>
+                <option>Frontend (ReactJS)</option>
+                <option>Java / Spring</option>
+                <option>Golang</option>
+                <option>PHP / Laravel</option>
+                <option>SQL</option>
+                <option>C++</option>
+                <option>Data Science и AI</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="experience">Опыт преподавания</label>
+            <textarea class="form-control" id="experience" name="experience" rows="4"></textarea>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group col-md-6">
+              <label for="username">Логин <span class="kn-required">*</span></label>
+              <input type="text" class="form-control" id="username" name="username" required>
+            </div>
+            <div class="form-group col-md-6">
+              <label for="password">Пароль <span class="kn-required">*</span></label>
+              <input type="password" class="form-control" id="password" name="password" required>
+            </div>
+          </div>
+
+          <div class="d-flex flex-wrap align-items-center mt-2">
+            <button type="submit" class="btn btn-primary btn-lg mr-3 mb-2">Отправить заявку</button>
+            <span class="small text-muted mb-2">Поля со звёздочкой обязательны</span>
+          </div>
+        </form>
+      </div>
+
+      <div class="col-lg-4">
+        <div class="kn-card mb-4">
+          <h2 class="kn-card-title mb-3">Статус заявки</h2>
+          <span class="badge badge-pill badge-soft-warning mb-4">pending — на рассмотрении</span>
+          <ul class="kn-steps mb-0">
+            <li class="done">
+              <div class="font-weight-bold">Заявка отправлена</div>
+              <div class="small text-muted">11 ноября, 14:20</div>
+            </li>
+            <li class="current">
+              <div class="font-weight-bold">Проверка администратором</div>
+              <div class="small text-muted">в процессе</div>
+            </li>
+            <li>
+              <div class="font-weight-bold">Доступ к кабинету</div>
+              <div class="small text-muted">после статуса approved</div>
+            </li>
+          </ul>
+        </div>
+
+        <div class="kn-card">
+          <h2 class="kn-card-title mb-2">Что дальше?</h2>
+          <p class="small text-muted mb-0">Администратор установит статус approved или rejected. До одобрения права преподавателя недоступны.</p>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

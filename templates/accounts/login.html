@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <title>Вход — KnewIT</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap">
+  <link rel="stylesheet" href="../../static/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="../../static/css/tokens.css">
+  <link rel="stylesheet" href="../../static/css/base.css">
+  <link rel="stylesheet" href="../../static/css/components.css">
+</head>
+<body>
+  <div class="container-fluid">
+    <div class="row min-vh-100">
+
+      <div class="col-lg-6 kn-auth-side d-flex flex-column justify-content-between p-5">
+        <a href="login.html" class="kn-logo kn-logo-light">
+          <img src="../../static/img/logo.png" alt="KnewIT">
+          <span>
+            <span class="kn-logo-title">KnewIT</span>
+            <span class="kn-logo-sub">Group</span>
+          </span>
+        </a>
+
+        <div class="my-5">
+          <p class="kn-eyebrow mb-3">Первая школа программирования в Казахстане · 13 лет</p>
+          <h1 class="kn-auth-title mb-5">Из «hello world»<br><span>— в профессию</span></h1>
+          <ul class="kn-check-list">
+            <li>Курсы, модули и уроки в одном месте</li>
+            <li>Домашние задания с проверкой преподавателя</li>
+            <li>Посещаемость, чат и уведомления</li>
+            <li>Кабинеты для родителей и руководителя</li>
+          </ul>
+        </div>
+
+        <p class="small mb-0 text-white-50">Участник Astana Hub</p>
+      </div>
+
+      <div class="col-lg-6 d-flex align-items-center justify-content-center p-5">
+        <div class="kn-auth-form">
+          <h2 class="mb-2">Вход в кабинет</h2>
+          <p class="text-muted mb-4">Используйте логин и пароль, выданные администратором</p>
+
+          <form action="" method="post">
+            <div class="form-group">
+              <label for="username">Логин</label>
+              <input type="text" class="form-control" id="username" name="username" required>
+            </div>
+
+            <div class="form-group">
+              <div class="d-flex justify-content-between">
+                <label for="password">Пароль</label>
+                <a href="#" class="small font-weight-bold">Забыли пароль?</a>
+              </div>
+              <input type="password" class="form-control" id="password" name="password" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block btn-lg mt-4">Войти</button>
+          </form>
+
+          <div class="alert alert-warning small mt-4 mb-4" role="alert">
+            После 5 неудачных попыток вход ограничивается на 15 минут. Временный пароль выдаёт администратор.
+          </div>
+
+          <hr>
+
+          <p class="mb-1">
+            Вы преподаватель?
+            <a href="teacher_register.html" class="font-weight-bold">Подать заявку →</a>
+          </p>
+          <p class="small text-muted mb-0">Ученики и родители не регистрируются сами — аккаунт создаёт администратор.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</body>
+</html>

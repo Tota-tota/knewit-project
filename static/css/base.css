@@ -1,0 +1,33 @@
+body {
+  font-family: var(--kn-font-body);
+  color: var(--kn-text);
+  background-color: var(--kn-bg);
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--kn-font-heading);
+  font-weight: 700;
+  color: var(--kn-text);
+}
+
+a {
+  color: var(--kn-primary);
+}
+
+a:hover {
+  color: var(--kn-primary-dark);
+}
+
+.text-muted {
+  color: var(--kn-text-muted) !important;
+}
+
+@media (max-width: 575.98px) {
+  h1 {
+    font-size: 1.6rem;
+  }
+
+  .kn-auth-title {
+    font-size: 1.9rem;
+  }
+}

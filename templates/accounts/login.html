@@ -40,9 +40,17 @@
       <div class="col-lg-6 d-flex align-items-center justify-content-center p-5">
         <div class="kn-auth-form">
           <h2 class="mb-2">Вход в кабинет</h2>
+          {% if messages %}
+              {% for message in messages %}
+                  <div class="alert alert-danger">
+                      {{ message }}
+                  </div>
+              {% endfor %}
+          {% endif %}
           <p class="text-muted mb-4">Используйте логин и пароль, выданные администратором</p>
 
           <form action="" method="post">
+            {% csrf_token %}
             <div class="form-group">
               <label for="username">Логин</label>
               <input type="text" class="form-control" id="username" name="username" required>

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <title>Регистрация ученика — KnewIT</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap">
+  <link rel="stylesheet" href="../../static/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="../../static/css/tokens.css">
+  <link rel="stylesheet" href="../../static/css/base.css">
+  <link rel="stylesheet" href="../../static/css/components.css">
+</head>
+<body>
+  <div class="container-fluid">
+    <div class="row">
+
+      <aside class="col-lg-3 col-xl-2 kn-sidebar">
+        <a href="#" class="kn-logo kn-logo-light mb-4">
+          <img src="../../static/img/logo.png" alt="KnewIT">
+          <span>
+            <span class="kn-logo-title">KnewIT</span>
+            <span class="kn-logo-sub">Group</span>
+          </span>
+        </a>
+
+        <span class="kn-role align-self-start mb-4">Администратор</span>
+
+        <nav class="nav flex-column mb-4">
+          <a class="nav-link" href="#">Главная</a>
+          <a class="nav-link" href="#">Заявки</a>
+          <a class="nav-link active" href="users.html">Пользователи</a>
+          <a class="nav-link" href="#">Курсы</a>
+          <a class="nav-link" href="#">Группы</a>
+          <a class="nav-link" href="#">Доступы</a>
+          <a class="nav-link" href="#">Родители и дети</a>
+          <a class="nav-link" href="#">Журнал</a>
+        </nav>
+
+        <div class="kn-user d-flex align-items-center">
+          <span class="kn-avatar kn-avatar-mint">АК</span>
+          <div>
+            <div class="font-weight-bold">Админ KnewIT</div>
+            <a href="../accounts/login.html">Выйти</a>
+          </div>
+        </div>
+      </aside>
+
+      <main class="col-lg-9 col-xl-10 kn-main">
+
+        <p class="small text-muted mb-1"><a href="users.html">Пользователи</a> / Новый ученик</p>
+        <h1 class="h3 mb-1">Регистрация ученика</h1>
+        <p class="text-muted mb-4">Ученики не регистрируются сами — аккаунт создаёт администратор и передаёт ученику логин и временный пароль.</p>
+
+        <div class="row">
+          <div class="col-xl-8 mb-4">
+            <form action="" method="post" class="kn-card">
+
+              <h2 class="kn-section-title">Личные данные</h2>
+              <div class="form-row">
+                <div class="form-group col-md-6">
+                  <label for="last_name">Фамилия <span class="kn-required">*</span></label>
+                  <input type="text" class="form-control" id="last_name" name="last_name" required>
+                </div>
+                <div class="form-group col-md-6">
+                  <label for="first_name">Имя <span class="kn-required">*</span></label>
+                  <input type="text" class="form-control" id="first_name" name="first_name" required>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group col-md-6">
+                  <label for="birth_date">Дата рождения</label>
+                  <input type="date" class="form-control" id="birth_date" name="birth_date">
+                </div>
+                <div class="form-group col-md-6">
+                  <label for="phone">Телефон</label>
+                  <input type="tel" class="form-control" id="phone" name="phone" placeholder="+7 (___) ___-__-__">
+                </div>
+              </div>
+
+              <div class="form-group mb-4">
+                <label for="email">Email</label>
+                <input type="email" class="form-control" id="email" name="email">
+              </div>
+
+              <h2 class="kn-section-title">Данные для входа</h2>
+              <div class="form-row">
+                <div class="form-group col-md-6">
+                  <label for="username">Логин <span class="kn-required">*</span></label>
+                  <input type="text" class="form-control" id="username" name="username" required>
+                </div>
+                <div class="form-group col-md-6">
+                  <label for="password">Временный пароль <span class="kn-required">*</span></label>
+                  <input type="text" class="form-control" id="password" name="password" required>
+                  <small class="form-text text-muted">Ученик сменит его при первом входе</small>
+                </div>
+              </div>
+
+              <h2 class="kn-section-title mt-2">Обучение</h2>
+              <div class="form-group">
+                <label>Группы</label>
+                <div class="custom-control custom-checkbox">
+                  <input type="checkbox" class="custom-control-input" id="group_py" name="groups" value="PY-24-1">
+                  <label class="custom-control-label" for="group_py">PY-24-1 · Python / Django · Айгерим Тулеуова</label>
+                </div>
+                <div class="custom-control custom-checkbox">
+                  <input type="checkbox" class="custom-control-input" id="group_web" name="groups" value="WEB-24-2">
+                  <label class="custom-control-label" for="group_web">WEB-24-2 · Frontend (ReactJS) · Ерлан Садыков</label>
+                </div>
+                <div class="custom-control custom-checkbox">
+                  <input type="checkbox" class="custom-control-input" id="group_go" name="groups" value="GO-24-1">
+                  <label class="custom-control-label" for="group_go">GO-24-1 · Go-разработчик · Ольга Ким</label>
+                </div>
+                <small class="form-text text-muted">Можно выбрать несколько групп</small>
+              </div>
+
+              <div class="form-group mb-4">
+                <label for="parent">Родитель</label>
+                <select class="custom-select" id="parent" name="parent">
+                  <option value="" selected>Не выбран</option>
+                  <option>Гульнара Сеитова</option>
+                  <option>Нурлан Ахметов</option>
+                </select>
+                <small class="form-text text-muted">Связь с родителем можно добавить и позже</small>
+              </div>
+
+              <div class="d-flex flex-wrap align-items-center">
+                <button type="submit" class="btn btn-primary btn-lg mr-3 mb-2">Создать ученика</button>
+                <a href="users.html" class="btn btn-outline-primary btn-lg mb-2">Отмена</a>
+              </div>
+            </form>
+          </div>
+
+          <div class="col-xl-4">
+            <div class="kn-card mb-4">
+              <h2 class="kn-card-title mb-3">Как это работает</h2>
+              <ol class="kn-info-list small">
+                <li>Вы создаёте аккаунт и выдаёте ученику логин и временный пароль.</li>
+                <li>При первом входе ученик обязан сменить пароль на свой.</li>
+                <li>Ученик видит только курсы своих групп и открытые уроки.</li>
+              </ol>
+            </div>
+
+            <div class="alert alert-warning small" role="alert">
+              Передавайте временный пароль ученику лично. Не отправляйте его в общих чатах групп.
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+</body>
+</html>

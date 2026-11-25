@@ -402,3 +402,212 @@ textarea.form-control {
   background-color: var(--kn-primary-light);
   border-radius: 12px;
 }
+
+.kn-hero {
+  padding: 2rem;
+  color: var(--kn-white);
+  background-color: var(--kn-primary);
+  border-radius: var(--kn-radius);
+}
+
+.kn-hero h2 {
+  color: var(--kn-white);
+}
+
+.kn-hero .kn-eyebrow {
+  color: var(--kn-mint);
+}
+
+.kn-hero .btn-light {
+  color: var(--kn-primary);
+}
+
+.kn-attend {
+  padding: 1rem;
+  border-radius: 12px;
+}
+
+.kn-attend-value {
+  display: block;
+  font-family: var(--kn-font-heading);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.kn-attend.present {
+  color: var(--kn-success);
+  background-color: var(--kn-success-light);
+}
+
+.kn-attend.late {
+  color: var(--kn-warning);
+  background-color: var(--kn-warning-light);
+}
+
+.kn-attend.absent {
+  color: var(--kn-danger);
+  background-color: var(--kn-danger-light);
+}
+
+.kn-deadline {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--kn-border);
+}
+
+.kn-deadline:last-child {
+  border-bottom: 0;
+}
+
+.kn-notice {
+  height: 100%;
+  padding: 1rem;
+  background-color: var(--kn-bg);
+  border-radius: 12px;
+}
+
+.kn-notice.unread {
+  background-color: var(--kn-primary-light);
+}
+
+.kn-dot {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  margin-top: 0.4rem;
+  margin-right: 0.75rem;
+  border-radius: 50%;
+  background-color: var(--kn-primary);
+}
+
+.kn-dot.warning {
+  background-color: var(--kn-warning);
+}
+
+.kn-dot.success {
+  background-color: var(--kn-success);
+}
+
+.kn-dot.muted {
+  background-color: var(--kn-border);
+}
+
+.kn-section-title {
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  font-size: 0.95rem;
+  border-bottom: 1px solid var(--kn-border);
+}
+
+.kn-info-list {
+  padding-left: 1.25rem;
+  margin-bottom: 0;
+}
+
+.kn-info-list li {
+  margin-bottom: 0.5rem;
+}
+
+.kn-stat-icon.danger {
+  background-color: var(--kn-danger-light);
+}
+
+.kn-stat-icon.muted {
+  background-color: var(--kn-border);
+}
+
+.badge-soft-muted {
+  color: var(--kn-text-muted);
+  background-color: var(--kn-border);
+}
+
+.kn-calendar {
+  min-width: 840px;
+  table-layout: fixed;
+}
+
+.kn-calendar th {
+  text-align: center;
+}
+
+.kn-calendar th.today {
+  color: var(--kn-primary);
+}
+
+.kn-calendar td {
+  vertical-align: top;
+  border-top: 0;
+}
+
+.kn-event {
+  margin-bottom: 0.5rem;
+  padding: 0.5rem 0.6rem;
+  font-size: 0.8rem;
+  line-height: 1.3;
+  background-color: var(--kn-success-light);
+  border-left: 3px solid var(--kn-success);
+  border-radius: 0 8px 8px 0;
+}
+
+.kn-event.fail {
+  background-color: var(--kn-danger-light);
+  border-left-color: var(--kn-danger);
+}
+
+.kn-event.cancel {
+  background-color: var(--kn-bg);
+  border-left-color: var(--kn-text-muted);
+}
+
+.kn-event.pending {
+  background-color: var(--kn-warning-light);
+  border-left-color: var(--kn-warning);
+}
+
+.kn-legend span {
+  display: inline-block;
+  margin-right: 1rem;
+}
+
+.kn-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 0.35rem;
+  border-radius: 3px;
+  background-color: var(--kn-success);
+}
+
+.kn-legend .fail::before {
+  background-color: var(--kn-danger);
+}
+
+.kn-legend .cancel::before {
+  background-color: var(--kn-text-muted);
+}
+
+.kn-legend .pending::before {
+  background-color: var(--kn-warning);
+}
+
+.kn-teacher {
+  padding: 1rem;
+  background-color: var(--kn-bg);
+  border-radius: 12px;
+}
+
+.kn-history summary {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--kn-primary);
+  cursor: pointer;
+}
+
+.kn-history ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1rem;
+  font-size: 0.8rem;
+  color: var(--kn-text-muted);
+}

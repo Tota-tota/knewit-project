@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <title>Главная — Ученик — KnewIT</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap">
+  <link rel="stylesheet" href="../../static/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="../../static/css/tokens.css">
+  <link rel="stylesheet" href="../../static/css/base.css">
+  <link rel="stylesheet" href="../../static/css/components.css">
+</head>
+<body>
+  <div class="container-fluid">
+    <div class="row">
+
+      <aside class="col-lg-3 col-xl-2 kn-sidebar">
+        <a href="student.html" class="kn-logo kn-logo-light mb-4">
+          <img src="../../static/img/logo.png" alt="KnewIT">
+          <span>
+            <span class="kn-logo-title">KnewIT</span>
+            <span class="kn-logo-sub">Group</span>
+          </span>
+        </a>
+
+        <span class="kn-role align-self-start mb-4">Ученик</span>
+
+        <nav class="nav flex-column mb-4">
+          <a class="nav-link active" href="student.html">Главная</a>
+          <a class="nav-link" href="#">Мои курсы</a>
+          <a class="nav-link" href="#">Уроки</a>
+          <a class="nav-link" href="#">Домашние задания</a>
+          <a class="nav-link" href="#">Попытки</a>
+          <a class="nav-link" href="#">Результаты</a>
+          <a class="nav-link" href="#">Посещаемость</a>
+          <a class="nav-link" href="#">Сообщения</a>
+        </nav>
+
+        <div class="kn-user d-flex align-items-center">
+          <span class="kn-avatar kn-avatar-mint">АС</span>
+          <div>
+            <div class="font-weight-bold">Алия Сеитова</div>
+            <a href="../accounts/login.html">Выйти</a>
+          </div>
+        </div>
+      </aside>
+
+      <main class="col-lg-9 col-xl-10 kn-main">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+          <div class="mb-2">
+            <h1 class="h3 mb-1">Привет, Алия!</h1>
+            <p class="text-muted mb-0">У тебя 2 активных задания и 1 занятие сегодня</p>
+          </div>
+          <input type="search" class="form-control kn-search mb-2" placeholder="Поиск…">
+        </div>
+
+        <div class="row">
+          <div class="col-xl-8 mb-4">
+            <div class="kn-hero h-100">
+              <p class="kn-eyebrow mb-2">Следующее занятие · сегодня 18:00</p>
+              <h2 class="h3 mb-2">Урок 5. Циклы for и while</h2>
+              <p class="mb-4">Python / Django · группа PY-24-1 · Айгерим Тулеуова</p>
+              <a href="#" class="btn btn-light">Открыть урок</a>
+            </div>
+          </div>
+
+          <div class="col-xl-4 mb-4">
+            <div class="kn-card h-100">
+              <h2 class="kn-card-title mb-3">Посещаемость</h2>
+              <div class="row">
+                <div class="col-4">
+                  <div class="kn-attend present">
+                    <span class="kn-attend-value">8</span>
+                    <span class="small font-weight-bold">present</span>
+                  </div>
+                </div>
+                <div class="col-4">
+                  <div class="kn-attend late">
+                    <span class="kn-attend-value">1</span>
+                    <span class="small font-weight-bold">late</span>
+                  </div>
+                </div>
+                <div class="col-4">
+                  <div class="kn-attend absent">
+                    <span class="kn-attend-value">0</span>
+                    <span class="small font-weight-bold">absent</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-xl-8 mb-4">
+            <div class="kn-card h-100">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="kn-card-title">Мои курсы</h2>
+                <a href="#" class="small font-weight-bold">Все курсы →</a>
+              </div>
+
+              <div class="kn-course mb-3">
+                <div class="d-flex flex-wrap align-items-center">
+                  <div class="kn-course-icon mr-3 mb-2">&lt;/&gt;</div>
+                  <div class="mb-2 mr-auto">
+                    <h3 class="h6 mb-1">Python / Django</h3>
+                    <p class="small text-muted mb-0">Группа PY-24-1 · 3 из 4 заданий приняты</p>
+                  </div>
+                  <div class="w-100 d-md-none"></div>
+                  <div class="d-flex align-items-center mb-2">
+                    <div class="progress mr-3" style="width: 160px;">
+                      <div class="progress-bar" style="width: 75%"></div>
+                    </div>
+                    <span class="font-weight-bold">75%</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="kn-course">
+                <div class="d-flex flex-wrap align-items-center">
+                  <div class="kn-course-icon mr-3 mb-2">&lt;/&gt;</div>
+                  <div class="mb-2 mr-auto">
+                    <h3 class="h6 mb-1">Frontend (ReactJS)</h3>
+                    <p class="small text-muted mb-0">Группа WEB-24-2 · 2 из 5 заданий приняты</p>
+                  </div>
+                  <div class="w-100 d-md-none"></div>
+                  <div class="d-flex align-items-center mb-2">
+                    <div class="progress mr-3" style="width: 160px;">
+                      <div class="progress-bar" style="width: 40%"></div>
+                    </div>
+                    <span class="font-weight-bold">40%</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-xl-4 mb-4">
+            <div class="kn-card h-100">
+              <h2 class="kn-card-title mb-2">Дедлайны</h2>
+
+              <div class="kn-deadline d-flex justify-content-between align-items-start">
+                <div class="mr-2">
+                  <div class="font-weight-bold">Калькулятор на Python</div>
+                  <div class="small text-muted">сдано 13 ноября</div>
+                </div>
+                <span class="badge badge-pill badge-soft-warning">На доработке</span>
+              </div>
+
+              <div class="kn-deadline d-flex justify-content-between align-items-start">
+                <div class="mr-2">
+                  <div class="font-weight-bold">Списки и словари</div>
+                  <div class="small text-muted">до 18 ноября, 23:59</div>
+                </div>
+                <span class="badge badge-pill badge-soft-primary">Не сдано</span>
+              </div>
+
+              <div class="kn-deadline d-flex justify-content-between align-items-start">
+                <div class="mr-2">
+                  <div class="font-weight-bold">Вёрстка карточки</div>
+                  <div class="small text-muted">до 20 ноября</div>
+                </div>
+                <span class="badge badge-pill badge-soft-primary">Не сдано</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="kn-card mb-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+            <h2 class="kn-card-title mr-3">Уведомления</h2>
+            <a href="#" class="small font-weight-bold">Отметить все прочитанными</a>
+          </div>
+
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <div class="kn-notice unread d-flex">
+                <span class="kn-dot warning"></span>
+                <div>
+                  <div class="font-weight-bold">Работа «Калькулятор» возвращена на доработку</div>
+                  <div class="small text-muted">Айгерим Т. · 13 ноября, 22:05</div>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-6 mb-3">
+              <div class="kn-notice unread d-flex">
+                <span class="kn-dot"></span>
+                <div>
+                  <div class="font-weight-bold">Новое ДЗ: «Списки и словари»</div>
+                  <div class="small text-muted">Python / Django · 13 ноября, 19:40</div>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-6 mb-3 mb-md-0">
+              <div class="kn-notice d-flex">
+                <span class="kn-dot success"></span>
+                <div>
+                  <div>Работа «Условия if/else» принята</div>
+                  <div class="small text-muted">Айгерим Т. · 10 ноября, 20:10</div>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="kn-notice d-flex">
+                <span class="kn-dot muted"></span>
+                <div>
+                  <div>Отмечена посещаемость: present</div>
+                  <div class="small text-muted">Урок 4 · 7 ноября</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+</body>
+</html>

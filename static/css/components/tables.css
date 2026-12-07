@@ -1,0 +1,13 @@
+.table thead th {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--kn-text-muted);
+  border-top: 0;
+  border-bottom: 1px solid var(--kn-border);
+}
+
+.table td {
+  vertical-align: middle;
+  border-top: 1px solid var(--kn-border);
+}

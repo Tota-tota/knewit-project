@@ -1,0 +1,15 @@
+.kn-section-title {
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  font-size: 0.95rem;
+  border-bottom: 1px solid var(--kn-border);
+}
+
+.kn-info-list {
+  padding-left: 1.25rem;
+  margin-bottom: 0;
+}
+
+.kn-info-list li {
+  margin-bottom: 0.5rem;
+}

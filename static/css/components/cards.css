@@ -1,0 +1,11 @@
+.kn-card {
+  padding: 1.5rem;
+  background-color: var(--kn-white);
+  border: 1px solid var(--kn-border);
+  border-radius: var(--kn-radius);
+}
+
+.kn-card-title {
+  margin-bottom: 0;
+  font-size: 1.05rem;
+}

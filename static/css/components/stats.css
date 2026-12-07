@@ -1,0 +1,36 @@
+.kn-stat-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  margin-right: 0.75rem;
+  background-color: var(--kn-primary-light);
+  border-radius: 10px;
+}
+
+.kn-stat-icon.warning {
+  background-color: var(--kn-warning-light);
+}
+
+.kn-stat-icon.success {
+  background-color: var(--kn-success-light);
+}
+
+.kn-stat-icon.violet {
+  background-color: var(--kn-violet-light);
+}
+
+.kn-stat-icon.danger {
+  background-color: var(--kn-danger-light);
+}
+
+.kn-stat-icon.muted {
+  background-color: var(--kn-border);
+}
+
+.kn-stat-value {
+  font-family: var(--kn-font-heading);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+}

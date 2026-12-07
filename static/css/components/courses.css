@@ -1,0 +1,18 @@
+.kn-course {
+  padding: 1.25rem;
+  background-color: var(--kn-bg);
+  border-radius: 14px;
+}
+
+.kn-course-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  font-family: monospace;
+  font-weight: 700;
+  color: var(--kn-primary);
+  background-color: var(--kn-primary-light);
+  border-radius: 12px;
+}

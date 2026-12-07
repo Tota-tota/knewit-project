@@ -1,0 +1,9 @@
+.progress {
+  height: 8px;
+  background-color: var(--kn-primary-light);
+  border-radius: 50px;
+}
+
+.progress-bar {
+  background-color: var(--kn-primary);
+}

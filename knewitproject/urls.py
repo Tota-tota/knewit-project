@@ -23,4 +23,6 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('apps.accounts.urls')),
     path('assignment/', include('apps.assignments.urls')),
+    path('api/courses/', include('apps.courses.urls')),
+
 ]

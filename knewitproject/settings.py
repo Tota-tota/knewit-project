@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     'apps.materials',
     'apps.messaging',
     'apps.groups',
+    'rest_framework',
 ]
 
 AUTH_USER_MODEL = 'accounts.User'

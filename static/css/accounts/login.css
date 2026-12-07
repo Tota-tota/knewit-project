@@ -1,0 +1,51 @@
+.kn-auth-side {
+  color: var(--kn-white);
+  background-color: var(--kn-navy);
+}
+
+.kn-auth-side .kn-eyebrow {
+  color: var(--kn-mint);
+}
+
+.kn-auth-title {
+  font-size: 2.4rem;
+  line-height: 1.2;
+  color: var(--kn-white);
+}
+
+.kn-auth-title span {
+  color: var(--kn-violet);
+}
+
+.kn-check-list {
+  padding-left: 0;
+  list-style: none;
+}
+
+.kn-check-list li {
+  position: relative;
+  margin-bottom: 1rem;
+  padding-left: 2.25rem;
+  font-size: 1.05rem;
+}
+
+.kn-check-list li::before {
+  content: "✓";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.5rem;
+  text-align: center;
+  color: var(--kn-navy);
+  background-color: var(--kn-mint);
+  border-radius: 50%;
+}
+
+.kn-auth-form {
+  width: 100%;
+  max-width: 460px;
+}

@@ -1,0 +1,89 @@
+.kn-hero {
+  padding: 2rem;
+  color: var(--kn-white);
+  background-color: var(--kn-primary);
+  border-radius: var(--kn-radius);
+}
+
+.kn-hero h2 {
+  color: var(--kn-white);
+}
+
+.kn-hero .kn-eyebrow {
+  color: var(--kn-mint);
+}
+
+.kn-hero .btn-light {
+  color: var(--kn-primary);
+}
+
+.kn-attend {
+  padding: 1rem;
+  border-radius: 12px;
+}
+
+.kn-attend-value {
+  display: block;
+  font-family: var(--kn-font-heading);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.kn-attend.present {
+  color: var(--kn-success);
+  background-color: var(--kn-success-light);
+}
+
+.kn-attend.late {
+  color: var(--kn-warning);
+  background-color: var(--kn-warning-light);
+}
+
+.kn-attend.absent {
+  color: var(--kn-danger);
+  background-color: var(--kn-danger-light);
+}
+
+.kn-deadline {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--kn-border);
+}
+
+.kn-deadline:last-child {
+  border-bottom: 0;
+}
+
+.kn-notice {
+  height: 100%;
+  padding: 1rem;
+  background-color: var(--kn-bg);
+  border-radius: 12px;
+}
+
+.kn-notice.unread {
+  background-color: var(--kn-primary-light);
+}
+
+.kn-dot {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  margin-top: 0.4rem;
+  margin-right: 0.75rem;
+  border-radius: 50%;
+  background-color: var(--kn-primary);
+}
+
+.kn-dot.warning {
+  background-color: var(--kn-warning);
+}
+
+.kn-dot.success {
+  background-color: var(--kn-success);
+}
+
+.kn-dot.muted {
+  background-color: var(--kn-border);
+}

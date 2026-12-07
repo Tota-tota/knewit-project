@@ -1,0 +1,19 @@
+.kn-avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-right: 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--kn-primary);
+  background-color: var(--kn-primary-light);
+  border-radius: 50%;
+}
+
+.kn-avatar-mint {
+  color: var(--kn-navy);
+  background-color: var(--kn-mint);
+}

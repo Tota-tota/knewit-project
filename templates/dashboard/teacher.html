@@ -8,14 +8,25 @@
   <link rel="stylesheet" href="../../static/vendor/bootstrap/css/bootstrap.min.css">
   <link rel="stylesheet" href="../../static/css/tokens.css">
   <link rel="stylesheet" href="../../static/css/base.css">
-  <link rel="stylesheet" href="../../static/css/components.css">
+  <link rel="stylesheet" href="../../static/css/components/buttons.css">
+  <link rel="stylesheet" href="../../static/css/components/forms.css">
+  <link rel="stylesheet" href="../../static/css/components/cards.css">
+  <link rel="stylesheet" href="../../static/css/components/logo.css">
+  <link rel="stylesheet" href="../../static/css/components/avatar.css">
+  <link rel="stylesheet" href="../../static/css/components/stats.css">
+  <link rel="stylesheet" href="../../static/css/components/badges.css">
+  <link rel="stylesheet" href="../../static/css/components/tables.css">
+  <link rel="stylesheet" href="../../static/css/components/progress.css">
+  <link rel="stylesheet" href="../../static/css/components/courses.css">
+  <link rel="stylesheet" href="../../static/css/layouts/cabinet.css">
+  <link rel="stylesheet" href="../../static/css/dashboard/teacher.css">
 </head>
 <body>
   <div class="container-fluid">
     <div class="row">
 
       <aside class="col-lg-3 col-xl-2 kn-sidebar">
-        <a href="teacher.html" class="kn-logo kn-logo-light mb-4">
+        <a href="{% url 'teacher_dashboard' %}" class="kn-logo kn-logo-light mb-4">
           <img src="../../static/img/logo.png" alt="KnewIT">
           <span>
             <span class="kn-logo-title">KnewIT</span>
@@ -26,7 +37,7 @@
         <span class="kn-role align-self-start mb-4">Преподаватель</span>
 
         <nav class="nav flex-column mb-4">
-          <a class="nav-link active" href="teacher.html">Главная</a>
+          <a class="nav-link active" href="{% url 'teacher_dashboard' %}">Главная</a>
           <a class="nav-link" href="#">Мои курсы</a>
           <a class="nav-link" href="#">Группы</a>
           <a class="nav-link" href="#">Уроки</a>

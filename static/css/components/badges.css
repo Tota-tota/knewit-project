@@ -1,0 +1,29 @@
+.badge {
+  padding: 0.4em 0.8em;
+  font-weight: 600;
+}
+
+.badge-soft-primary {
+  color: var(--kn-primary);
+  background-color: var(--kn-primary-light);
+}
+
+.badge-soft-success {
+  color: var(--kn-success);
+  background-color: var(--kn-success-light);
+}
+
+.badge-soft-warning {
+  color: var(--kn-warning);
+  background-color: var(--kn-warning-light);
+}
+
+.badge-soft-danger {
+  color: var(--kn-danger);
+  background-color: var(--kn-danger-light);
+}
+
+.badge-soft-muted {
+  color: var(--kn-text-muted);
+  background-color: var(--kn-border);
+}

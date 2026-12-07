@@ -1,3 +1,63 @@
-from django.db import models
+from datetime import timedelta
 
-# Create your models here.
+from django.conf import settings
+from django.db import models
+from django.utils import timezone
+
+
+def default_deadline():
+    return timezone.now() + timedelta(weeks = 1)
+
+class Assignment(models.Model):
+    task_name = models.CharField(max_length = 255)
+    description = models.TextField(blank = True)
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete = models.PROTECT,
+        related_name ='assigments',
+        limit_choices_to = {'role': 'teacher'},
+    )
+    #course = models.ForeignKey()
+    deadline = models.DateTimeField(default = default_deadline)
+    created_at = models.DateTimeField(auto_now_add = True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        self.task_name
+
+
+class Submission(models.Model):
+    class Status(models.TextChoices):
+        SUBMITTED = 'submitted', 'Сдано'
+        ACCEPTED = 'accepted', 'Принято'
+        NEEDS_REVISION = 'needs_revision', 'Нужны доработки'
+
+
+    assignment = models.ForeignKey(
+        Assignment,
+        related_name = 'submissions',
+        on_delete=models.CASCADE,
+    )
+    student = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        related_name = 'submissions',
+        on_delete=models.PROTECT,
+    )
+    description = models.TextField()
+    submitted_at = models.DateTimeField(auto_now_add = True)
+    status = models.CharField(
+        max_length=50,
+        choices = Status.choices,
+        default = Status.SUBMITTED
+    )
+    teacher_comment = models.TextField(blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['assignment', 'student'], name='unique_submission_per_student'),
+        ]
+
+    def __str__(self):
+        return f'{self.student} -> {self.assignment}'

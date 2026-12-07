@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <title>Панель руководителя — KnewIT</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap">
+  <link rel="stylesheet" href="../../static/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="../../static/css/tokens.css">
+  <link rel="stylesheet" href="../../static/css/base.css">
+  <link rel="stylesheet" href="../../static/css/components/buttons.css">
+  <link rel="stylesheet" href="../../static/css/components/forms.css">
+  <link rel="stylesheet" href="../../static/css/components/cards.css">
+  <link rel="stylesheet" href="../../static/css/components/logo.css">
+  <link rel="stylesheet" href="../../static/css/components/avatar.css">
+  <link rel="stylesheet" href="../../static/css/components/stats.css">
+  <link rel="stylesheet" href="../../static/css/components/badges.css">
+  <link rel="stylesheet" href="../../static/css/components/tables.css">
+  <link rel="stylesheet" href="../../static/css/layouts/cabinet.css">
+  <link rel="stylesheet" href="../../static/css/dashboard/manager.css">
+</head>
+<body>
+  <div class="container-fluid">
+    <div class="row">
+
+      <aside class="col-lg-3 col-xl-2 kn-sidebar">
+        <a href="{% url 'manager_dashboard' %}" class="kn-logo kn-logo-light mb-4">
+          <img src="../../static/img/logo.png" alt="KnewIT">
+          <span>
+            <span class="kn-logo-title">KnewIT</span>
+            <span class="kn-logo-sub">Group</span>
+          </span>
+        </a>
+
+        <span class="kn-role align-self-start mb-4">Руководитель</span>
+
+        <nav class="nav flex-column mb-4">
+          <a class="nav-link active" href="{% url 'manager_dashboard' %}">Панель</a>
+          <a class="nav-link" href="#teachers">Преподаватели</a>
+          <a class="nav-link" href="#calendar">Расписание</a>
+          <a class="nav-link" href="#sessions">Занятия</a>
+        </nav>
+
+        <div class="kn-user d-flex align-items-center">
+          <span class="kn-avatar kn-avatar-mint">РК</span>
+          <div>
+            <div class="font-weight-bold">Руководитель</div>
+            <form action="{% url 'logout' %}" method="post">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-link p-0">Выйти</button>
+            </form>
+          </div>
+        </div>
+      </aside>
+
+      <main class="col-lg-9 col-xl-10 kn-main">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+          <div class="mb-2 mr-3">
+            <h1 class="h3 mb-1">Панель руководителя</h1>
+            <p class="text-muted mb-0">Преподаватели, группы, расписание и проведение занятий</p>
+          </div>
+          <span class="badge badge-pill badge-soft-primary mb-2">Только просмотр</span>
+        </div>
+
+        <form action="" method="get" class="kn-card mb-4">
+          <div class="form-row align-items-end">
+            <div class="form-group col-md-6 col-xl-3">
+              <label for="week">Неделя</label>
+              <select class="custom-select" id="week" name="week">
+                <option>2–8 ноября 2026</option>
+                <option selected>9–15 ноября 2026</option>
+                <option>16–22 ноября 2026</option>
+              </select>
+            </div>
+            <div class="form-group col-md-6 col-xl-3">
+              <label for="teacher">Преподаватель</label>
+              <select class="custom-select" id="teacher" name="teacher">
+                <option selected>Все преподаватели</option>
+                <option>Айгерим Тулеуова</option>
+                <option>Ерлан Садыков</option>
+                <option>Ольга Ким</option>
+              </select>
+            </div>
+            <div class="form-group col-md-6 col-xl-3">
+              <label for="group">Группа</label>
+              <select class="custom-select" id="group" name="group">
+                <option selected>Все группы</option>
+                <option>PY-24-1</option>
+                <option>WEB-24-2</option>
+                <option>GO-24-1</option>
+              </select>
+            </div>
+            <div class="form-group col-md-6 col-xl-3">
+              <button type="submit" class="btn btn-primary btn-block">Применить</button>
+            </div>
+          </div>
+        </form>
+
+        <div class="row">
+          <div class="col-sm-6 col-md-4 col-xl mb-4">
+            <div class="kn-card h-100">
+              <div class="d-flex align-items-center mb-3">
+                <span class="kn-stat-icon"></span>
+                <span class="small font-weight-bold text-muted">Запланировано</span>
+              </div>
+              <span class="kn-stat-value">12</span>
+            </div>
+          </div>
+          <div class="col-sm-6 col-md-4 col-xl mb-4">
+            <div class="kn-card h-100">
+              <div class="d-flex align-items-center mb-3">
+                <span class="kn-stat-icon success"></span>
+                <span class="small font-weight-bold text-muted">Засчитано</span>
+              </div>
+              <span class="kn-stat-value">8</span>
+            </div>
+          </div>
+          <div class="col-sm-6 col-md-4 col-xl mb-4">
+            <div class="kn-card h-100">
+              <div class="d-flex align-items-center mb-3">
+                <span class="kn-stat-icon danger"></span>
+                <span class="small font-weight-bold text-muted">Не засчитано</span>
+              </div>
+              <span class="kn-stat-value">2</span>
+            </div>
+          </div>
+          <div class="col-sm-6 col-md-6 col-xl mb-4">
+            <div class="kn-card h-100">
+              <div class="d-flex align-items-center mb-3">
+                <span class="kn-stat-icon muted"></span>
+                <span class="small font-weight-bold text-muted">Отменено</span>
+              </div>
+              <span class="kn-stat-value">1</span>
+            </div>
+          </div>
+          <div class="col-12 col-md-6 col-xl mb-4">
+            <div class="kn-card h-100">
+              <div class="d-flex align-items-center mb-3">
+                <span class="kn-stat-icon warning"></span>
+                <span class="small font-weight-bold text-muted">Ожидает результата</span>
+              </div>
+              <span class="kn-stat-value">1</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-12 mb-4">
+            <div class="kn-card" id="calendar">
+              <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                <h2 class="kn-card-title mr-3">Недельный календарь</h2>
+                <span class="small font-weight-bold text-muted">9–15 ноября 2026</span>
+              </div>
+
+              <div class="table-responsive">
+                <table class="table kn-calendar mb-2">
+                  <thead>
+                    <tr>
+                      <th>Пн 9</th>
+                      <th>Вт 10</th>
+                      <th>Ср 11</th>
+                      <th>Чт 12</th>
+                      <th class="today">Пт 13</th>
+                      <th>Сб 14</th>
+                      <th>Вс 15</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>
+                        <div class="kn-event"><strong>16:00</strong><br><span class="text-nowrap">WEB-24-2</span><br>Ерлан С.</div>
+                        <div class="kn-event"><strong>18:00</strong><br><span class="text-nowrap">PY-24-1</span><br>Айгерим Т.</div>
+                      </td>
+                      <td>
+                        <div class="kn-event"><strong>17:00</strong><br><span class="text-nowrap">GO-24-1</span><br>Ольга К.</div>
+                      </td>
+                      <td>
+                        <div class="kn-event fail"><strong>16:00</strong><br><span class="text-nowrap">WEB-24-2</span><br>Ерлан С.</div>
+                        <div class="kn-event"><strong>18:00</strong><br><span class="text-nowrap">PY-24-1</span><br>Айгерим Т.</div>
+                      </td>
+                      <td>
+                        <div class="kn-event"><strong>10:30</strong><br><span class="text-nowrap">PY-24-1</span><br>Айгерим Т.</div>
+                        <div class="kn-event cancel"><strong>17:00</strong><br><span class="text-nowrap">GO-24-1</span><br>Ольга К.</div>
+                      </td>
+                      <td>
+                        <div class="kn-event"><strong>16:00</strong><br><span class="text-nowrap">WEB-24-2</span><br>Ерлан С.</div>
+                        <div class="kn-event fail"><strong>18:00</strong><br><span class="text-nowrap">PY-24-1</span><br>Айгерим Т.</div>
+                      </td>
+                      <td>
+                        <div class="kn-event"><strong>11:00</strong><br><span class="text-nowrap">PY-24-1</span><br>Айгерим Т.</div>
+                        <div class="kn-event"><strong>14:00</strong><br><span class="text-nowrap">WEB-24-2</span><br>Ерлан С.</div>
+                      </td>
+                      <td>
+                        <div class="kn-event pending"><strong>12:00</strong><br><span class="text-nowrap">GO-24-1</span><br>Ольга К.</div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="kn-legend small text-muted">
+                <span>Засчитан</span>
+                <span class="fail">Не засчитан</span>
+                <span class="cancel">Отменён</span>
+                <span class="pending">Ожидает результата</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="kn-card mb-4" id="teachers">
+          <h2 class="kn-card-title mb-3">Преподаватели</h2>
+          <div class="row">
+            <div class="col-md-4 mb-3 mb-md-0">
+              <div class="kn-teacher h-100">
+                <div class="d-flex align-items-center mb-2">
+                  <span class="kn-avatar">АТ</span>
+                  <div>
+                    <div class="font-weight-bold">Айгерим Тулеуова</div>
+                    <div class="small text-muted">5 занятий · 4 засчитано</div>
+                  </div>
+                </div>
+                <span class="badge badge-pill badge-soft-primary">PY-24-1</span>
+              </div>
+            </div>
+
+            <div class="col-md-4 mb-3 mb-md-0">
+              <div class="kn-teacher h-100">
+                <div class="d-flex align-items-center mb-2">
+                  <span class="kn-avatar">ЕС</span>
+                  <div>
+                    <div class="font-weight-bold">Ерлан Садыков</div>
+                    <div class="small text-muted">4 занятия · 3 засчитано</div>
+                  </div>
+                </div>
+                <span class="badge badge-pill badge-soft-primary">WEB-24-2</span>
+              </div>
+            </div>
+
+            <div class="col-md-4 mb-3 mb-md-0">
+              <div class="kn-teacher h-100">
+                <div class="d-flex align-items-center mb-2">
+                  <span class="kn-avatar">ОК</span>
+                  <div>
+                    <div class="font-weight-bold">Ольга Ким</div>
+                    <div class="small text-muted">3 занятия · 1 засчитано</div>
+                  </div>
+                </div>
+                <span class="badge badge-pill badge-soft-primary">GO-24-1</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="kn-card mb-4" id="sessions">
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+            <h2 class="kn-card-title mr-3">Таблица занятий</h2>
+            <span class="small text-muted">Решение о зачёте принимает преподаватель</span>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table mb-0">
+              <thead>
+                <tr>
+                  <th>Дата</th>
+                  <th>Время</th>
+                  <th>Преподаватель</th>
+                  <th>Группа</th>
+                  <th>Урок</th>
+                  <th>Статус</th>
+                  <th>Зачёт</th>
+                  <th>Причина и комментарий</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="text-nowrap">13 ноября</td>
+                  <td class="text-nowrap">18:00–19:30</td>
+                  <td class="text-nowrap">Айгерим Т.</td>
+                  <td>PY-24-1</td>
+                  <td>Урок 5. Циклы</td>
+                  <td>Проведено</td>
+                  <td><span class="badge badge-pill badge-soft-danger">Не засчитан</span></td>
+                  <td>
+                    <div class="font-weight-bold">Технические проблемы</div>
+                    <div class="small text-muted">Проектор не работал 40 минут</div>
+                    <details class="kn-history mt-1">
+                      <summary>История изменений (2)</summary>
+                      <ul>
+                        <li>13.11, 19:42 · Айгерим Т. · Ожидает → Засчитан</li>
+                        <li>13.11, 19:55 · Айгерим Т. · Засчитан → Не засчитан</li>
+                      </ul>
+                    </details>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="text-nowrap">13 ноября</td>
+                  <td class="text-nowrap">16:00–17:30</td>
+                  <td class="text-nowrap">Ерлан С.</td>
+                  <td>WEB-24-2</td>
+                  <td>Урок 3. Flexbox</td>
+                  <td>Проведено</td>
+                  <td><span class="badge badge-pill badge-soft-success">Засчитан</span></td>
+                  <td class="text-muted">—</td>
+                </tr>
+                <tr>
+                  <td class="text-nowrap">12 ноября</td>
+                  <td class="text-nowrap">17:00–18:30</td>
+                  <td class="text-nowrap">Ольга К.</td>
+                  <td>GO-24-1</td>
+                  <td>Урок 2. Типы</td>
+                  <td>Отменено</td>
+                  <td><span class="badge badge-pill badge-soft-muted">Отменён</span></td>
+                  <td>
+                    <div class="font-weight-bold">Болезнь преподавателя</div>
+                    <div class="small text-muted">Перенос на 15 ноября</div>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="text-nowrap">12 ноября</td>
+                  <td class="text-nowrap">10:30–12:00</td>
+                  <td class="text-nowrap">Айгерим Т.</td>
+                  <td>PY-24-1</td>
+                  <td>Урок 4. Списки</td>
+                  <td>Проведено</td>
+                  <td><span class="badge badge-pill badge-soft-success">Засчитан</span></td>
+                  <td class="text-muted">—</td>
+                </tr>
+                <tr>
+                  <td class="text-nowrap">11 ноября</td>
+                  <td class="text-nowrap">16:00–17:30</td>
+                  <td class="text-nowrap">Ерлан С.</td>
+                  <td>WEB-24-2</td>
+                  <td>Урок 2. Блоки</td>
+                  <td>Проведено</td>
+                  <td><span class="badge badge-pill badge-soft-danger">Не засчитан</span></td>
+                  <td>
+                    <div class="font-weight-bold">Мало учеников</div>
+                    <div class="small text-muted">2 из 9 присутствовали</div>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="text-nowrap">15 ноября</td>
+                  <td class="text-nowrap">12:00–13:30</td>
+                  <td class="text-nowrap">Ольга К.</td>
+                  <td>GO-24-1</td>
+                  <td>Урок 2. Типы</td>
+                  <td>Запланировано</td>
+                  <td><span class="badge badge-pill badge-soft-warning">Ожидает</span></td>
+                  <td class="small text-muted">Результат ещё не внесён</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+</body>
+</html>

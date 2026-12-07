@@ -1,0 +1,42 @@
+.kn-logo {
+  display: flex;
+  align-items: center;
+  color: var(--kn-text);
+}
+
+.kn-logo:hover {
+  text-decoration: none;
+}
+
+.kn-logo img {
+  width: 48px;
+  height: 48px;
+  margin-right: 0.75rem;
+  padding: 3px;
+  background-color: var(--kn-white);
+  border-radius: 12px;
+}
+
+.kn-logo-title {
+  display: block;
+  font-family: var(--kn-font-heading);
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--kn-text);
+}
+
+.kn-logo-sub {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--kn-primary);
+}
+
+.kn-logo-light .kn-logo-title {
+  color: var(--kn-white);
+}
+
+.kn-logo-light .kn-logo-sub {
+  color: var(--kn-mint);
+}

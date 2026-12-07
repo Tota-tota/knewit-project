@@ -8,14 +8,18 @@
   <link rel="stylesheet" href="../../static/vendor/bootstrap/css/bootstrap.min.css">
   <link rel="stylesheet" href="../../static/css/tokens.css">
   <link rel="stylesheet" href="../../static/css/base.css">
-  <link rel="stylesheet" href="../../static/css/components.css">
+  <link rel="stylesheet" href="../../static/css/components/buttons.css">
+  <link rel="stylesheet" href="../../static/css/components/forms.css">
+  <link rel="stylesheet" href="../../static/css/components/logo.css">
+  <link rel="stylesheet" href="../../static/css/components/text.css">
+  <link rel="stylesheet" href="../../static/css/accounts/login.css">
 </head>
 <body>
   <div class="container-fluid">
     <div class="row min-vh-100">
 
       <div class="col-lg-6 kn-auth-side d-flex flex-column justify-content-between p-5">
-        <a href="login.html" class="kn-logo kn-logo-light">
+        <a href="{% url 'login' %}" class="kn-logo kn-logo-light">
           <img src="../../static/img/logo.png" alt="KnewIT">
           <span>
             <span class="kn-logo-title">KnewIT</span>

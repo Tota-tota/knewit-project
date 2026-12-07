@@ -1,0 +1,37 @@
+.kn-topbar {
+  background-color: var(--kn-white);
+  border-bottom: 1px solid var(--kn-border);
+}
+
+.kn-steps {
+  padding-left: 0;
+  list-style: none;
+}
+
+.kn-steps li {
+  position: relative;
+  padding-bottom: 1.25rem;
+  padding-left: 2rem;
+}
+
+.kn-steps li::before {
+  content: "";
+  position: absolute;
+  top: 0.25rem;
+  left: 0;
+  width: 1rem;
+  height: 1rem;
+  background-color: var(--kn-white);
+  border: 2px solid var(--kn-border);
+  border-radius: 50%;
+}
+
+.kn-steps li.done::before {
+  background-color: var(--kn-success-light);
+  border-color: var(--kn-success);
+}
+
+.kn-steps li.current::before {
+  background-color: var(--kn-warning-light);
+  border-color: var(--kn-warning);
+}

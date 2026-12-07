@@ -1,0 +1,30 @@
+.btn {
+  border-radius: 50px;
+  font-weight: 600;
+  padding: 0.6rem 1.4rem;
+}
+
+.btn-sm {
+  padding: 0.35rem 1rem;
+}
+
+.btn-primary {
+  background-color: var(--kn-primary);
+  border-color: var(--kn-primary);
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+  background-color: var(--kn-primary-dark);
+  border-color: var(--kn-primary-dark);
+}
+
+.btn-outline-primary {
+  color: var(--kn-primary);
+  border-color: var(--kn-primary);
+}
+
+.btn-outline-primary:hover {
+  background-color: var(--kn-primary);
+  border-color: var(--kn-primary);
+}

@@ -1,0 +1,10 @@
+.kn-lesson {
+  padding: 1rem 1.25rem;
+  background-color: var(--kn-bg);
+  border-left: 4px solid var(--kn-success);
+  border-radius: 0 12px 12px 0;
+}
+
+.kn-lesson.pending {
+  border-left-color: var(--kn-warning);
+}

@@ -24,7 +24,7 @@
     <div class="row">
 
       <aside class="col-lg-3 col-xl-2 kn-sidebar">
-        <a href="manager.html" class="kn-logo kn-logo-light mb-4">
+        <a href="{% url 'manager_dashboard' %}" class="kn-logo kn-logo-light mb-4">
           <img src="../../static/img/logo.png" alt="KnewIT">
           <span>
             <span class="kn-logo-title">KnewIT</span>
@@ -35,7 +35,7 @@
         <span class="kn-role align-self-start mb-4">Руководитель</span>
 
         <nav class="nav flex-column mb-4">
-          <a class="nav-link active" href="manager.html">Панель</a>
+          <a class="nav-link active" href="{% url 'manager_dashboard' %}">Панель</a>
           <a class="nav-link" href="#teachers">Преподаватели</a>
           <a class="nav-link" href="#calendar">Расписание</a>
           <a class="nav-link" href="#sessions">Занятия</a>

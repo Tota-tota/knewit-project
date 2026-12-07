@@ -5,6 +5,12 @@ from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseNotAllowed
 from django.contrib import messages
 
+ROLE_DASHBOARDS = {
+    "teacher": "teacher_dashboard",
+    "student": "student_dashboard",
+    "manager": "manager_dashboard",
+}
+
 def login_view(request):
     if request.method == "POST":
         username = request.POST.get("username")
@@ -12,12 +18,8 @@ def login_view(request):
         user = authenticate(request,username=username,password=password)
         if user != None:
             login(request,user)
-            if user.role == "teacher":
-                return redirect(teacher_dashboard)
-            if user.role == "student":
-                return redirect(student_dashboard)
-            if user.role == "manager":
-                return redirect(manager_dashboard)
+            if user.role in ROLE_DASHBOARDS:
+                return redirect(ROLE_DASHBOARDS[user.role])
             messages.error(request, "Кабинет для этой роли пока не готов")
         else:
             messages.error(request, "Неверное имя пользователя или пароль")

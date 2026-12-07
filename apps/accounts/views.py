@@ -14,6 +14,11 @@ def login_view(request):
             login(request,user)
             if user.role == "teacher":
                 return redirect(teacher_dashboard)
+            if user.role == "student":
+                return redirect(student_dashboard)
+            if user.role == "manager":
+                return redirect(manager_dashboard)
+            messages.error(request, "Кабинет для этой роли пока не готов")
         else:
             messages.error(request, "Неверное имя пользователя или пароль")
     return render(request, "accounts/login.html")
@@ -23,6 +28,18 @@ def teacher_dashboard(request):
     if not request.user.role == "teacher":
         raise PermissionDenied
     return render(request, "dashboard/teacher.html")
+
+@login_required
+def student_dashboard(request):
+    if not request.user.role == "student":
+        raise PermissionDenied
+    return render(request, "dashboard/student.html")
+
+@login_required
+def manager_dashboard(request):
+    if not request.user.role == "manager":
+        raise PermissionDenied
+    return render(request, "dashboard/manager.html")
 
 
 def logout_view(request):

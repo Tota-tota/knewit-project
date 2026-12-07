@@ -50,7 +50,10 @@
           <span class="kn-avatar kn-avatar-mint">АС</span>
           <div>
             <div class="font-weight-bold">Алия Сеитова</div>
-            <a href="../accounts/login.html">Выйти</a>
+            <form action="{% url 'logout' %}" method="post">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-link p-0">Выйти</button>
+            </form>
           </div>
         </div>
       </aside>

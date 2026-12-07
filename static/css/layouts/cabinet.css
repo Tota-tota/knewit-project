@@ -37,7 +37,8 @@
   border-radius: 14px;
 }
 
-.kn-user a {
+.kn-user a,
+.kn-user .btn-link {
   font-size: 0.8rem;
   color: rgba(255, 255, 255, 0.7);
 }

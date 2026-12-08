@@ -164,3 +164,217 @@ class GroupAPITest(APITestCase):
         response = self.client.get('/api/groups/')
 
         self.assertEqual(response.status_code, 403)
+
+    def test_teacher_creates_group(self):
+        self.client.force_authenticate(user=self.teacher)
+
+        response = self.client.post('/api/groups/', {
+            'name': 'Python-02',
+            'course': self.course.id
+        }, format='json')
+
+        self.assertEqual(response.status_code, 201)
+        self.assertTrue(Group.objects.filter(
+            name='Python-02',
+            course=self.course
+        ).exists())
+
+    def test_teacher_cannot_create_foreign_group(self):
+        self.client.force_authenticate(user=self.teacher)
+
+        response = self.client.post('/api/groups/', {
+            'name': 'SQL-02',
+            'course': self.other_course.id
+        }, format='json')
+
+        self.assertEqual(response.status_code, 400)
+
+    def test_student_cannot_create_group(self):
+        self.client.force_authenticate(user=self.student)
+
+        response = self.client.post('/api/groups/', {
+            'name': 'Forbidden',
+            'course': self.course.id
+        }, format='json')
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_cannot_create_group_for_inactive_course(self):
+        self.course.is_active = False
+        self.course.save()
+
+        self.client.force_authenticate(user=self.teacher)
+
+        response = self.client.post('/api/groups/', {
+            'name': 'Python-02',
+            'course': self.course.id
+        }, format='json')
+
+        self.assertEqual(response.status_code, 400)
+
+    def test_teacher_enrolls_student(self):
+        self.client.force_authenticate(user=self.teacher)
+
+        response = self.client.post(
+            f'/api/groups/{self.group.id}/enrollments/',
+            {'student': self.other_student.id},
+            format='json'
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertTrue(Enrollment.objects.filter(
+            group=self.group,
+            student=self.other_student,
+            is_active=True
+        ).exists())
+
+    def test_duplicate_enrollment_api(self):
+        self.client.force_authenticate(user=self.teacher)
+
+        response = self.client.post(
+            f'/api/groups/{self.group.id}/enrollments/',
+            {'student': self.student.id},
+            format='json'
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Enrollment.objects.filter(
+            group=self.group,
+            student=self.student
+        ).count(), 1)
+
+    def test_reactivate_enrollment(self):
+        self.enrollment.is_active = False
+        self.enrollment.save()
+
+        self.client.force_authenticate(user=self.teacher)
+
+        response = self.client.post(
+            f'/api/groups/{self.group.id}/enrollments/',
+            {'student': self.student.id},
+            format='json'
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.enrollment.refresh_from_db()
+        self.assertTrue(self.enrollment.is_active)
+
+    def test_cannot_enroll_teacher(self):
+        self.client.force_authenticate(user=self.teacher)
+
+        response = self.client.post(
+            f'/api/groups/{self.group.id}/enrollments/',
+            {'student': self.other_teacher.id},
+            format='json'
+        )
+
+        self.assertEqual(response.status_code, 400)
+
+    def test_teacher_cannot_enroll_in_foreign_group(self):
+        self.client.force_authenticate(user=self.teacher)
+
+        response = self.client.post(
+            f'/api/groups/{self.other_group.id}/enrollments/',
+            {'student': self.student.id},
+            format='json'
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_student_cannot_enroll(self):
+        self.client.force_authenticate(user=self.student)
+
+        response = self.client.post(
+            f'/api/groups/{self.group.id}/enrollments/',
+            {'student': self.other_student.id},
+            format='json'
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+
+    def test_teacher_deactivates_enrollment(self):
+        self.client.force_authenticate(user=self.teacher)
+
+        response = self.client.delete(
+            f'/api/groups/{self.group.id}/enrollments/{self.student.id}/'
+        )
+
+        self.assertEqual(response.status_code, 204)
+
+        self.enrollment.refresh_from_db()
+        self.assertFalse(self.enrollment.is_active)
+
+        self.client.force_authenticate(user=self.student)
+
+        response = self.client.get('/api/courses/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 0)
+
+    def test_other_teacher_cannot_deactivate(self):
+        self.client.force_authenticate(user=self.other_teacher)
+
+        response = self.client.delete(
+            f'/api/groups/{self.group.id}/enrollments/{self.student.id}/'
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+        self.enrollment.refresh_from_db()
+        self.assertTrue(self.enrollment.is_active)
+
+    def test_student_cannot_deactivate(self):
+        self.client.force_authenticate(user=self.student)
+
+        response = self.client.delete(
+            f'/api/groups/{self.group.id}/enrollments/{self.student.id}/'
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+
+    def test_teacher_sees_group_students(self):
+        self.client.force_authenticate(user=self.teacher)
+
+        response = self.client.get(
+            f'/api/groups/{self.group.id}/students/'
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(
+            response.data[0]['student'],
+            self.student.id
+        )
+
+    def test_teacher_cannot_see_foreign_students(self):
+        self.client.force_authenticate(user=self.teacher)
+
+        response = self.client.get(
+            f'/api/groups/{self.other_group.id}/students/'
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_student_cannot_see_group_students(self):
+        self.client.force_authenticate(user=self.student)
+
+        response = self.client.get(
+            f'/api/groups/{self.group.id}/students/'
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_inactive_student_not_in_group_list(self):
+        self.enrollment.is_active = False
+        self.enrollment.save()
+
+        self.client.force_authenticate(user=self.teacher)
+
+        response = self.client.get(
+            f'/api/groups/{self.group.id}/students/'
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 0)

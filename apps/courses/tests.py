@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
 from rest_framework.test import APITestCase
+from apps.groups.models import Group, Enrollment
 
 from .models import Course
 
@@ -90,3 +91,85 @@ class CourseAPITest(APITestCase):
         response = self.client.get('/api/courses/99999/')
 
         self.assertEqual(response.status_code, 404)
+
+
+    def test_enrolled_student_courses(self):
+        group = Group.objects.create(
+            name='Python-01',
+            course=self.course
+        )
+
+        Enrollment.objects.create(
+            group=group,
+            student=self.student
+        )
+
+        self.client.force_authenticate(user=self.student)
+        response = self.client.get('/api/courses/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data[0]['id'], self.course.id)
+
+    def test_student_cannot_access_foreign_course(self):
+        self.client.force_authenticate(user=self.student)
+
+        response = self.client.get(
+            f'/api/courses/{self.other_course.id}/'
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_inactive_enrollment(self):
+        group = Group.objects.create(
+            name='Python-01',
+            course=self.course
+        )
+
+        Enrollment.objects.create(
+            group=group,
+            student=self.student,
+            is_active=False
+        )
+
+        self.client.force_authenticate(user=self.student)
+        response = self.client.get('/api/courses/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 0)
+
+    def test_inactive_group(self):
+        group = Group.objects.create(
+            name='Python-01',
+            course=self.course,
+            is_active=False
+        )
+
+        Enrollment.objects.create(
+            group=group,
+            student=self.student
+        )
+
+        self.client.force_authenticate(user=self.student)
+        response = self.client.get('/api/courses/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 0)
+
+    def test_course_not_duplicated(self):
+        for name in ['Python-01', 'Python-02']:
+            group = Group.objects.create(
+                name=name,
+                course=self.course
+            )
+
+            Enrollment.objects.create(
+                group=group,
+                student=self.student
+            )
+
+        self.client.force_authenticate(user=self.student)
+        response = self.client.get('/api/courses/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 1)

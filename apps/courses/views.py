@@ -17,6 +17,14 @@ def get_available_courses(user):
             is_active=True
         )
 
+    if user.role == 'student':
+        return courses.filter(
+            is_active=True,
+            groups__is_active=True,
+            groups__enrollments__student=user,
+            groups__enrollments__is_active=True
+        ).distinct()
+
     return courses.none()
 
 

@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import AssignmentForm, ReviewForm, SubmissionForm
@@ -100,7 +101,10 @@ def submit_task(request, task_id):
         raise PermissionDenied
     # shortcut: нет Course/зачисления — сейчас любой student видит любое задание; заменить после Жанболата
     task = get_object_or_404(Assignment, id=task_id)
-    if Submission.objects.filter(assignment=task, student=request.user).exists():
+    last = Submission.objects.filter(assignment=task, student=request.user).order_by('-attempt').first()
+    # правило до решения тимлида: после «Принято» новые попытки не принимаются
+    if last and last.status == Submission.Status.ACCEPTED:
+        messages.error(request, 'Задание уже принято, повторная сдача не нужна')
         return redirect('my_submission', task.id)
     if request.method == 'POST':
         form = SubmissionForm(request.POST)
@@ -108,24 +112,27 @@ def submit_task(request, task_id):
             submission = form.save(commit=False)
             submission.assignment = task
             submission.student = request.user
+            submission.attempt = last.attempt + 1 if last else 1
             try:
                 with transaction.atomic():
                     submission.save()
-            except IntegrityError:  # двойная отправка проскочила проверку выше
-                messages.error(request, 'Ответ на это задание уже отправлен')
+            except IntegrityError:  # двойной клик: попытка с этим номером уже сохранена
+                messages.error(request, 'Эта попытка уже отправлена')
             return redirect('my_submission', task.id)
     else:
         form = SubmissionForm()
-    return render(request, 'assignments/submission_form.html', {'form': form, 'task': task})
+    return render(request, 'assignments/submission_form.html', {'form': form, 'task': task, 'last': last})
 
 
 @login_required
 def my_submission(request, task_id):
     if request.user.role != 'student':
         raise PermissionDenied
-    submission = get_object_or_404(
-        Submission.objects.select_related('assignment'),
-        assignment_id=task_id,
-        student=request.user,
-    )
-    return render(request, 'assignments/submission_detail.html', {'submission': submission})
+    submissions = list(Submission.objects.filter(assignment_id=task_id, student=request.user).order_by('attempt'))
+    if not submissions:
+        raise Http404
+    return render(request, 'assignments/submission_detail.html', {
+        'task': submissions[0].assignment,
+        'submissions': submissions,
+        'submission': submissions[-1],
+    })

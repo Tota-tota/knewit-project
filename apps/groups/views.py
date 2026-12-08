@@ -7,6 +7,9 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.exceptions import PermissionDenied
 from .serializers import GroupStudentSerializer
+from django.db import transaction
+from apps.audit.models import AuditLog
+from apps.audit.services import log_action
 
 from .models import Enrollment
 from .serializers import EnrollmentSerializer
@@ -47,6 +50,20 @@ class GroupListView(ListCreateAPIView):
     def get_queryset(self):
         return get_available_groups(self.request.user)
 
+    @transaction.atomic
+    def perform_create(self, serializer):
+        group = serializer.save()
+
+        log_action(
+            actor=self.request.user,
+            action=AuditLog.Action.GROUP_CREATED,
+            target_type='Group',
+            target_id=group.id,
+            details={
+                'course_id': group.course_id
+            }
+        )
+
 
 class GroupDetailView(RetrieveAPIView):
     serializer_class = GroupSerializer
@@ -60,6 +77,7 @@ class GroupDetailView(RetrieveAPIView):
 class EnrollmentCreateView(APIView):
     permission_classes = [GroupPermission]
 
+    @transaction.atomic
     def post(self, request, pk):
         group = get_object_or_404(
             get_available_groups(request.user),
@@ -78,9 +96,27 @@ class EnrollmentCreateView(APIView):
             student=serializer.validated_data['student']
         )
 
-        if not enrollment.is_active:
+        action = None
+
+        if created:
+            action = AuditLog.Action.STUDENT_ENROLLED
+
+        elif not enrollment.is_active:
             enrollment.is_active = True
             enrollment.save(update_fields=['is_active'])
+            action = AuditLog.Action.ENROLLMENT_RESTORED
+
+        if action:
+            log_action(
+                actor=request.user,
+                action=action,
+                target_type='Enrollment',
+                target_id=enrollment.id,
+                details={
+                    'group_id': group.id,
+                    'student_id': enrollment.student_id
+                }
+            )
 
         return Response(
             EnrollmentSerializer(enrollment).data,
@@ -92,6 +128,7 @@ class EnrollmentCreateView(APIView):
 class EnrollmentDeactivateView(APIView):
     permission_classes = [GroupPermission]
 
+    @transaction.atomic
     def delete(self, request, pk, student_id):
         group = get_object_or_404(
             get_available_groups(request.user),
@@ -104,8 +141,20 @@ class EnrollmentDeactivateView(APIView):
             student_id=student_id
         )
 
-        enrollment.is_active = False
-        enrollment.save(update_fields=['is_active'])
+        if enrollment.is_active:
+            enrollment.is_active = False
+            enrollment.save(update_fields=['is_active'])
+
+            log_action(
+                actor=request.user,
+                action=AuditLog.Action.STUDENT_REMOVED,
+                target_type='Enrollment',
+                target_id=enrollment.id,
+                details={
+                    'group_id': group.id,
+                    'student_id': student_id
+                }
+            )
 
         return Response(
             status=status.HTTP_204_NO_CONTENT

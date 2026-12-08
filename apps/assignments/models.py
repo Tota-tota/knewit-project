@@ -14,7 +14,7 @@ class Assignment(models.Model):
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete = models.PROTECT,
-        related_name ='assigments',
+        related_name ='assignments',
         limit_choices_to = {'role': 'teacher'},
     )
     #course = models.ForeignKey()
@@ -25,7 +25,7 @@ class Assignment(models.Model):
         ordering = ['-created_at']
 
     def __str__(self):
-        self.task_name
+        return self.task_name
 
 
 class Submission(models.Model):
@@ -53,11 +53,13 @@ class Submission(models.Model):
         default = Status.SUBMITTED
     )
     teacher_comment = models.TextField(blank=True)
+    attempt = models.PositiveIntegerField(default=1)
 
     class Meta:
+        ordering = ['assignment', 'student', 'attempt']
         constraints = [
-            models.UniqueConstraint(fields=['assignment', 'student'], name='unique_submission_per_student'),
+            models.UniqueConstraint(fields=['assignment', 'student', 'attempt'], name='unique_submission_attempt'),
         ]
 
     def __str__(self):
-        return f'{self.student} -> {self.assignment}'
+        return f'{self.student} -> {self.assignment} (попытка {self.attempt})'

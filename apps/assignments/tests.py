@@ -1,7 +1,10 @@
 import unittest
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.conf import settings
+from django.db import connection
+from django.db.migrations.executor import MigrationExecutor
+from django.test import TestCase, TransactionTestCase
 from django.urls import reverse
 
 from .models import Assignment, Submission
@@ -106,12 +109,52 @@ class AssignmentTests(TestCase):
         self.assertTrue(resp.context['form'].errors)
         self.assertFalse(Submission.objects.exists())
 
-    def test_second_submission_does_not_create_duplicate(self):
+    def test_resubmission_creates_new_attempt_and_keeps_old(self):
         self.submit(self.student, 'Первый')
+        first = Submission.objects.get()
+        first.status = Submission.Status.NEEDS_REVISION
+        first.teacher_comment = 'Доработай'
+        first.save()
+
         resp = self.submit(self.student, 'Второй')
         self.assertEqual(resp.status_code, 302)
+
+        first.refresh_from_db()
+        self.assertEqual(
+            (first.attempt, first.description, first.status, first.teacher_comment),
+            (1, 'Первый', Submission.Status.NEEDS_REVISION, 'Доработай'),
+        )
+        second = Submission.objects.get(attempt=2)
+        self.assertEqual((second.description, second.status), ('Второй', Submission.Status.SUBMITTED))
+
+        resp = self.client.get(reverse('my_submission', args=[self.task.id]))
+        self.assertEqual(resp.context['submissions'], [first, second])
+        self.assertEqual(resp.context['submission'], second)
+
+    def test_resubmission_blocked_after_accepted(self):
+        self.submit(self.student, 'Первый')
+        Submission.objects.update(status=Submission.Status.ACCEPTED)
+        resp = self.submit(self.student, 'Второй')
+        self.assertRedirects(resp, reverse('my_submission', args=[self.task.id]), fetch_redirect_response=False)
         self.assertEqual(Submission.objects.count(), 1)
-        self.assertEqual(Submission.objects.get().description, 'Первый')
+
+    def test_teacher_sees_all_attempts_and_reviews_each(self):
+        self.submit(self.student, 'Первый')
+        Submission.objects.update(status=Submission.Status.NEEDS_REVISION, teacher_comment='Доработай')
+        self.submit(self.student, 'Второй')
+        first, second = Submission.objects.order_by('attempt')
+
+        self.client.force_login(self.teacher)
+        resp = self.client.get(reverse('submission_list', args=[self.task.id]))
+        self.assertEqual(list(resp.context['submissions']), [first, second])
+
+        self.client.post(reverse('review_submission', args=[second.id]), {
+            'status': Submission.Status.ACCEPTED, 'teacher_comment': 'Отлично',
+        })
+        first.refresh_from_db()
+        second.refresh_from_db()
+        self.assertEqual((first.status, first.teacher_comment), (Submission.Status.NEEDS_REVISION, 'Доработай'))
+        self.assertEqual((second.status, second.teacher_comment), (Submission.Status.ACCEPTED, 'Отлично'))
 
     def test_late_submission_allowed(self):
         Assignment.objects.filter(id=self.task.id).update(deadline='2000-01-01T00:00Z')
@@ -167,3 +210,30 @@ class AssignmentTests(TestCase):
     @unittest.skip('блокировка: нет модели Course и зачисления (Жанболат)')
     def test_not_enrolled_student_cannot_access_task(self):
         pass
+
+
+class SubmissionAttemptsMigrationTests(TransactionTestCase):
+
+    def test_existing_submissions_survive_migration(self):
+        executor = MigrationExecutor(connection)
+        old = [('assignments', '0001_initial')]
+        executor.migrate(old)
+        apps_old = executor.loader.project_state(old).apps
+        UserOld = apps_old.get_model(*settings.AUTH_USER_MODEL.split('.'))
+        teacher = UserOld.objects.create(username='t_mig', role='teacher')
+        student = UserOld.objects.create(username='s_mig', role='student')
+        task = apps_old.get_model('assignments', 'Assignment').objects.create(task_name='Старое', author_id=teacher.id)
+        apps_old.get_model('assignments', 'Submission').objects.create(
+            assignment_id=task.id, student_id=student.id, description='Старый ответ',
+            status='needs_revision', teacher_comment='Комментарий',
+        )
+
+        executor = MigrationExecutor(connection)
+        executor.loader.build_graph()
+        executor.migrate(executor.loader.graph.leaf_nodes())
+
+        sub = Submission.objects.get(student_id=student.id)
+        self.assertEqual(
+            (sub.attempt, sub.description, sub.status, sub.teacher_comment),
+            (1, 'Старый ответ', 'needs_revision', 'Комментарий'),
+        )

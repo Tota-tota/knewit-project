@@ -1,0 +1,3 @@
+{% extends 'assignments/base.html' %}{% block content %}<h1>История: {{ task.task_name }}</h1>
+{% for item in submissions %}<article class="card"><h2>Попытка {{ item.attempt }}</h2><p>{{ item.description|linebreaksbr }}</p><p class="status">{{ item.get_status_display }}</p>{% if item.teacher_comment %}<p><strong>Комментарий:</strong> {{ item.teacher_comment|linebreaksbr }}</p>{% endif %}<p class="muted">{{ item.submitted_at }}</p></article>{% endfor %}
+{% if submission.status == 'needs_revision' %}<a class="button" href="{% url 'submit_task' task.id %}">Отправить новую попытку</a>{% endif %}{% endblock %}

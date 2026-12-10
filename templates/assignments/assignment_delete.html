@@ -1,0 +1,1 @@
+{% extends 'assignments/base.html' %}{% block content %}<h1>Удалить «{{ task.task_name }}»?</h1><p>Задание с историей попыток удалить нельзя.</p><form method="post">{% csrf_token %}<button type="submit">Удалить</button></form>{% endblock %}

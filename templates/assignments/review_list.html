@@ -1,0 +1,2 @@
+{% extends 'assignments/base.html' %}{% block content %}<h1>Решения: {{ task.task_name }}</h1>
+{% for item in submissions %}<article class="card"><h2>{{ item.student.username }} — попытка {{ item.attempt }}</h2><p>{{ item.description|linebreaksbr }}</p><p>{{ item.get_status_display }}</p><a href="{% url 'review_submission' item.id %}">Проверить</a></article>{% empty %}<p>Решений пока нет.</p>{% endfor %}{% endblock %}

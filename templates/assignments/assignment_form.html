@@ -1,0 +1,2 @@
+{% extends 'assignments/base.html' %}{% block content %}<h1>{% if task %}Изменить{% else %}Новое{% endif %} задание</h1>
+<form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit">Сохранить</button></form>{% endblock %}

@@ -136,7 +136,7 @@ class EnrollmentDeactivateView(APIView):
         )
 
         enrollment = get_object_or_404(
-            Enrollment,
+            Enrollment.objects.select_for_update(),
             group=group,
             student_id=student_id
         )

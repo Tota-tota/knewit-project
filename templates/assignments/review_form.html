@@ -1,0 +1,1 @@
+{% extends 'assignments/base.html' %}{% block content %}<h1>Проверка попытки {{ submission.attempt }}</h1><div class="card">{{ submission.description|linebreaksbr }}</div><form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit">Сохранить проверку</button></form>{% endblock %}

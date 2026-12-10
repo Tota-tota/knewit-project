@@ -37,13 +37,11 @@
 
         <nav class="nav flex-column mb-4">
           <a class="nav-link active" href="{% url 'student_dashboard' %}">Главная</a>
-          <a class="nav-link" href="#">Мои курсы</a>
-          <a class="nav-link" href="#">Уроки</a>
-          <a class="nav-link" href="#">Домашние задания</a>
-          <a class="nav-link" href="#">Попытки</a>
-          <a class="nav-link" href="#">Результаты</a>
-          <a class="nav-link" href="#">Посещаемость</a>
-          <a class="nav-link" href="#">Сообщения</a>
+          <a class="nav-link" href="#courses">Мои курсы</a>
+          <a class="nav-link" href="#groups">Группы</a>
+          <a class="nav-link" href="#lessons">Уроки</a>
+          <a class="nav-link" href="#sessions">Аудитории</a>
+          <a class="nav-link" href="#assignments">Домашние задания</a>
         </nav>
 
         <div class="kn-user d-flex align-items-center">
@@ -59,6 +57,8 @@
       </aside>
 
       <main class="col-lg-9 col-xl-10 kn-main">
+        {% include 'dashboard/learning.html' %}
+        {% comment %}
 
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
           <div class="mb-2">
@@ -226,6 +226,7 @@
           </div>
         </div>
 
+        {% endcomment %}
       </main>
     </div>
   </div>

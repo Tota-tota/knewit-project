@@ -11,6 +11,12 @@ class AuditLog(models.Model):
         STUDENT_ENROLLED = 'student_enrolled', 'Student enrolled'
         STUDENT_REMOVED = 'student_removed', 'Student removed'
         ENROLLMENT_RESTORED = 'enrollment_restored', 'Enrollment restored'
+        MODULE_CREATED = 'module_created', 'Module created'
+        MODULE_UPDATED = 'module_updated', 'Module updated'
+        LESSON_CREATED = 'lesson_created', 'Lesson created'
+        LESSON_UPDATED = 'lesson_updated', 'Lesson updated'
+        MATERIAL_CREATED = 'material_created', 'Material created'
+        MATERIAL_UPDATED = 'material_updated', 'Material updated'
 
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL,

@@ -1,7 +1,13 @@
 .env
+infra/classroom/.env
+private_recordings/
 .env.*
 !.env.example
+!.env.demo.example
 .venv/
+node_modules/
+static/classroom/notes.bundle.js
+staticfiles/
 __pycache__/
 *.pyc
 *.pyo

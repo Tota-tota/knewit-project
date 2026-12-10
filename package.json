@@ -1,0 +1,14 @@
+{
+  "name": "knewit-classroom",
+  "private": true,
+  "scripts": {
+    "build": "esbuild frontend/classroom.js --bundle --minify --outfile=static/classroom/notes.bundle.js"
+  },
+  "dependencies": {
+    "@tiptap/core": "3.35.2",
+    "@tiptap/starter-kit": "3.35.2",
+    "@tiptap/extension-code-block-lowlight": "3.35.2",
+    "lowlight": "3.3.0"
+  },
+  "devDependencies": {"esbuild": "0.28.2"}
+}

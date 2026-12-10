@@ -1,0 +1,123 @@
+name: knewit-classroom
+
+services:
+  redis:
+    image: redis:8.2.0-alpine
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf", "--requirepass", "${REDIS_PASSWORD}"]
+    ports: ["127.0.0.1:6379:6379"]
+    volumes:
+      - ./redis.conf:/usr/local/etc/redis/redis.conf:ro
+      - redis-data:/data
+    networks: [media]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -qx PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    mem_limit: 384m
+    cpus: 0.50
+
+  livekit:
+    image: livekit/livekit-server:v1.13.11
+    depends_on:
+      redis:
+        condition: service_healthy
+    command:
+      - --config-body
+      - |
+        port: 7880
+        room:
+          auto_create: false
+        rtc:
+          tcp_port: 7881
+          port_range_start: 50000
+          port_range_end: 50100
+          use_external_ip: ${RTC_USE_EXTERNAL_IP:-false}
+          node_ip: "${RTC_NODE_IP:-127.0.0.1}"
+          advertise_internal_ip: true
+        redis:
+          address: redis:6379
+          password: "${REDIS_PASSWORD:?required}"
+        keys:
+          "${LIVEKIT_API_KEY:?required}": "${LIVEKIT_API_SECRET:?required}"
+        webhook:
+          api_key: "${LIVEKIT_API_KEY}"
+          urls:
+            - http://caddy:8081/api/classroom/webhooks/livekit/
+    networks: [media]
+    ports:
+      - "127.0.0.1:7880:7880/tcp"
+      - "${BIND_ADDRESS:-127.0.0.1}:7881:7881/tcp"
+      - "${BIND_ADDRESS:-127.0.0.1}:50000-50100:50000-50100/udp"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:7880/"]
+      interval: 10s
+      timeout: 3s
+      retries: 15
+    mem_limit: 1200m
+    cpus: 2.0
+
+  egress:
+    image: livekit/egress:v1.15.0
+    depends_on:
+      livekit:
+        condition: service_healthy
+    environment:
+      EGRESS_CONFIG_BODY: |
+        api_key: ${LIVEKIT_API_KEY}
+        api_secret: ${LIVEKIT_API_SECRET}
+        ws_url: ws://livekit:7880
+        insecure: true
+        health_port: 8080
+        redis:
+          address: redis:6379
+          password: ${REDIS_PASSWORD}
+        logging:
+          level: info
+      EGRESS_CONFIG_FILE: ""
+    volumes:
+      - type: bind
+        source: ${RECORDINGS_DIR:?required}
+        target: /recordings
+        bind:
+          create_host_path: false
+    networks: [media]
+    restart: unless-stopped
+    cap_add: [SYS_ADMIN]
+    shm_size: 1gb
+    mem_limit: 4g
+    cpus: 5.0
+
+  caddy:
+    image: caddy:2.10.2-alpine
+    depends_on:
+      livekit:
+        condition: service_healthy
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST}
+      DJANGO_UPSTREAM: ${DJANGO_UPSTREAM:-host.docker.internal:8000}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../../staticfiles:/srv/static:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [media]
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:443:443"
+      - "${BIND_ADDRESS:-127.0.0.1}:8443:8443/tcp"
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.50
+
+networks:
+  media:
+    internal: false
+
+volumes:
+  redis-data:
+  caddy-data:
+  caddy-config:

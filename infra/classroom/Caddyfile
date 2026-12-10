@@ -1,0 +1,34 @@
+https://{$PUBLIC_HOST} {
+    tls internal
+    handle_path /static/* {
+        root * /srv/static
+        file_server
+    }
+    respond /api/classroom/webhooks/livekit/ 404
+    reverse_proxy {$DJANGO_UPSTREAM} {
+        header_up X-Forwarded-Proto https
+    }
+}
+
+https://{$PUBLIC_HOST}:8443 {
+    tls internal
+    @signaling path /rtc /rtc/*
+    handle @signaling {
+        reverse_proxy livekit:7880
+    }
+    respond 404
+}
+
+:8081 {
+    @webhook {
+        method POST
+        path /api/classroom/webhooks/livekit/
+    }
+    handle @webhook {
+        reverse_proxy {$DJANGO_UPSTREAM} {
+            header_up Host {$PUBLIC_HOST}
+            header_up X-Forwarded-Proto https
+        }
+    }
+    respond 404
+}

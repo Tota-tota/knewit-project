@@ -1,0 +1,20 @@
+.tiptap {
+  min-height: 225px;
+  overflow-wrap: anywhere;
+}
+
+.tiptap pre {
+  background: #101722;
+  color: #d7e2f2;
+  border-radius: 7px;
+  overflow: auto;
+  padding: 12px;
+}
+
+.tiptap .hljs-keyword,
+.tiptap .hljs-built_in { color: #c6a0f6; }
+.tiptap .hljs-string { color: #a6da95; }
+.tiptap .hljs-number,
+.tiptap .hljs-literal { color: #f5a97f; }
+.tiptap .hljs-comment { color: #a5adcb; }
+.tiptap .hljs-title { color: #8aadf4; }

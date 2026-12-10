@@ -34,6 +34,7 @@ ALLOWED_HOSTS = []
 # Application definition
 
 INSTALLED_APPS = [
+    'daphne',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -51,6 +52,8 @@ INSTALLED_APPS = [
     'rest_framework',
     'axes',
     'apps.audit.apps.AuditConfig',
+    'channels',
+    'apps.classroom',
 ]
 
 AUTH_USER_MODEL = 'accounts.User'
@@ -84,6 +87,21 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'knewitproject.wsgi.application'
+ASGI_APPLICATION = 'knewitproject.asgi.application'
+
+REDIS_URL = os.getenv('REDIS_URL', 'redis://127.0.0.1:6379/0')
+CHANNEL_LAYERS = {
+    'default': {
+        'BACKEND': 'channels_redis.core.RedisChannelLayer',
+        'CONFIG': {'hosts': [REDIS_URL]},
+    },
+}
+
+LIVEKIT_URL = os.getenv('LIVEKIT_URL', 'ws://127.0.0.1:7880')
+LIVEKIT_INTERNAL_URL = os.getenv('LIVEKIT_INTERNAL_URL', LIVEKIT_URL)
+LIVEKIT_API_KEY = os.getenv('LIVEKIT_API_KEY', '')
+LIVEKIT_API_SECRET = os.getenv('LIVEKIT_API_SECRET', '')
+RECORDINGS_ROOT = Path(os.getenv('RECORDINGS_ROOT', BASE_DIR / 'private_recordings')).resolve()
 
 
 # Database

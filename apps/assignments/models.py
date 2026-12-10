@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
@@ -17,7 +18,14 @@ class Assignment(models.Model):
         related_name ='assignments',
         limit_choices_to = {'role': 'teacher'},
     )
-    #course = models.ForeignKey()
+    group = models.ForeignKey(
+        'groups.Group',
+        on_delete=models.PROTECT,
+        related_name='assignments',
+        null=True,
+        blank=True,
+        help_text='Старые задания без группы недоступны ученикам до ручной привязки.',
+    )
     deadline = models.DateTimeField(default = default_deadline)
     created_at = models.DateTimeField(auto_now_add = True)
 
@@ -26,6 +34,11 @@ class Assignment(models.Model):
 
     def __str__(self):
         return self.task_name
+
+    def clean(self):
+        super().clean()
+        if self.group_id and self.author_id and self.group.course.teacher_id != self.author_id:
+            raise ValidationError({'group': 'Преподаватель может назначать задания только своим группам.'})
 
 
 class Submission(models.Model):
@@ -38,7 +51,7 @@ class Submission(models.Model):
     assignment = models.ForeignKey(
         Assignment,
         related_name = 'submissions',
-        on_delete=models.CASCADE,
+        on_delete=models.PROTECT,
     )
     student = models.ForeignKey(
         settings.AUTH_USER_MODEL,

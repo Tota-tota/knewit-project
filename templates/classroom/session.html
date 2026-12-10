@@ -1,0 +1,61 @@
+{% load static %}
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ live_session.lesson.title }} — KnewIT</title>
+<style>body{font-family:system-ui;margin:0;background:#f4f7fb;color:#18202a}.top{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;background:#152238;color:#fff}.state{padding:4px 9px;border-radius:99px;background:#34435b}.grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:16px;padding:16px}.panel{background:#fff;border:1px solid #d9e1eb;border-radius:12px;padding:14px}.screen{min-height:360px;background:#101722;display:grid;place-items:center;color:#b8c4d6;border-radius:9px;overflow:hidden}.screen video{width:100%;max-height:65vh}.controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}button{border:0;border-radius:8px;padding:10px 13px;background:#1468d4;color:#fff}button.secondary{background:#e8eef6;color:#18202a}button.danger{background:#b42318}button:disabled{opacity:.5}.editor{min-height:240px;border:1px solid #ccd6e2;border-radius:8px;padding:12px;overflow:auto}.toolbar{display:flex;gap:6px;margin-bottom:8px}.toolbar button{padding:6px 9px;background:#e8eef6;color:#18202a}.code{background:#101722;color:#d7e2f2;padding:10px;border-radius:7px;white-space:pre-wrap}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#98a2b3}.dot.on{background:#d92d20}.muted{color:#667085}@media(max-width:850px){.grid{grid-template-columns:1fr}}</style>
+<script src="https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.min.js" integrity="sha384-aX65yraO8QS/oFwfZYrwxwYQNOd5fnZLlEeTht+DzWet1pPZsczbP7Ha9FaRWYnY" crossorigin="anonymous"></script></head>
+<body data-session="{{ live_session.id }}" data-teacher="{% if is_teacher %}1{% else %}0{% endif %}" data-status="{{ live_session.status }}">
+<header class="top"><div><strong>{{ live_session.lesson.title }}</strong> · {{ live_session.group.name }}</div><span id="connection" class="state" role="status">Не подключено</span></header>
+<main class="grid">
+<section>
+  <div class="panel">
+    <a href="{% if is_teacher %}{% url 'teacher_dashboard' %}{% else %}{% url 'student_dashboard' %}{% endif %}?lesson={{ live_session.lesson_id }}">К уроку</a>
+    {% if live_session.status == 'ended' %}
+      <p>Занятие завершено {{ live_session.ended_at|default_if_none:'' }}.</p>
+    {% else %}
+      <div id="screen" class="screen">Ожидание демонстрации экрана</div><div id="audio"></div>
+      {% if live_session.recording_enabled %}
+      <p><label><input type="checkbox" id="recording-consent"> Согласен на запись голоса, демонстрации экрана и доступ к записи участников этой группы.</label></p>
+      {% endif %}
+      <div class="controls">
+        {% if is_teacher and live_session.status == 'scheduled' %}
+          <button id="start">Начать занятие с записью</button>
+        {% elif live_session.status == 'active' %}
+          <button id="join">Подключиться</button>
+          <button id="mic" disabled>Включить микрофон</button>
+          {% if is_teacher %}<button id="share" disabled>Показать экран</button>{% endif %}
+          <button id="leave" disabled>Выйти</button>
+        {% endif %}
+        {% if is_teacher %}<button id="end" class="danger">Завершить</button>{% endif %}
+      </div>
+    {% endif %}
+    <p id="media-error" role="alert"></p>
+  </div>
+  <div class="panel"><h2>Участники</h2><ul id="participants"></ul></div>
+</section>
+<aside>
+  <div class="panel">
+    <h2>Блокнот преподавателя</h2>
+    <div class="toolbar" id="notes-toolbar" style="flex-wrap:wrap">
+      {% if is_teacher and live_session.status != 'ended' %}
+      <button data-command="bold">Жирный</button><button data-command="italic">Курсив</button>
+      <button data-command="heading">Заголовок</button><button data-command="bullet">Список</button>
+      <button data-command="numbers">Нумерация</button>
+      <label>Язык <select><option value="python">Python</option><option value="javascript">JavaScript</option><option value="sql">SQL</option></select></label>
+      <button data-command="code">Блок кода</button><button data-command="undo">Отменить</button><button data-command="redo">Повторить</button>
+      <button data-command="reload" hidden>Открыть версию сервера</button>
+      {% endif %}
+      <button data-command="copy">Копировать код</button>
+    </div>
+    <div id="editor" class="editor" data-ws="/ws/classroom/{{ live_session.id }}/notes/"></div>
+    <p id="save-state" class="muted" role="status">Подключение к блокноту…</p>
+  </div>
+  <div class="panel">
+    <h2><span id="record-dot" class="dot"></span> Запись</h2>
+    <p id="record-status" role="status">Проверка состояния…</p>
+    <video id="record-player" controls preload="metadata" width="100%" hidden></video>
+  </div>
+</aside>
+</main>
+<script defer src="{% static 'classroom/notes.bundle.js' %}"></script>
+<link rel="stylesheet" href="{% static 'classroom/notes.css' %}">
+<script defer src="{% static 'classroom/media.js' %}"></script>
+</body></html>

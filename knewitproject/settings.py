@@ -34,6 +34,7 @@ ALLOWED_HOSTS = []
 # Application definition
 
 INSTALLED_APPS = [
+    'daphne',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -49,6 +50,10 @@ INSTALLED_APPS = [
     'apps.messaging',
     'apps.groups',
     'rest_framework',
+    'axes',
+    'apps.audit.apps.AuditConfig',
+    'channels',
+    'apps.classroom',
 ]
 
 AUTH_USER_MODEL = 'accounts.User'
@@ -61,6 +66,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'axes.middleware.AxesMiddleware',
 ]
 
 ROOT_URLCONF = 'knewitproject.urls'
@@ -81,6 +87,21 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'knewitproject.wsgi.application'
+ASGI_APPLICATION = 'knewitproject.asgi.application'
+
+REDIS_URL = os.getenv('REDIS_URL', 'redis://127.0.0.1:6379/0')
+CHANNEL_LAYERS = {
+    'default': {
+        'BACKEND': 'channels_redis.core.RedisChannelLayer',
+        'CONFIG': {'hosts': [REDIS_URL]},
+    },
+}
+
+LIVEKIT_URL = os.getenv('LIVEKIT_URL', 'ws://127.0.0.1:7880')
+LIVEKIT_INTERNAL_URL = os.getenv('LIVEKIT_INTERNAL_URL', LIVEKIT_URL)
+LIVEKIT_API_KEY = os.getenv('LIVEKIT_API_KEY', '')
+LIVEKIT_API_SECRET = os.getenv('LIVEKIT_API_SECRET', '')
+RECORDINGS_ROOT = Path(os.getenv('RECORDINGS_ROOT', BASE_DIR / 'private_recordings')).resolve()
 
 
 # Database
@@ -146,3 +167,40 @@ MAILERS = {
 }
 
 LOGIN_URL = "login"
+
+AUTHENTICATION_BACKENDS = [
+    'axes.backends.AxesStandaloneBackend',
+    'django.contrib.auth.backends.ModelBackend',
+]
+
+# Brute-force protection
+
+AXES_FAILURE_LIMIT = 5
+AXES_COOLOFF_TIME = 0.25
+AXES_RESET_ON_SUCCESS = True
+AXES_LOCK_OUT_AT_FAILURE = True
+AXES_LOCKOUT_PARAMETERS = [
+    ['username', 'ip_address']
+]
+
+
+# API rate limiting
+
+REST_FRAMEWORK = {
+    'DEFAULT_THROTTLE_CLASSES': [
+        'rest_framework.throttling.AnonRateThrottle',
+        'rest_framework.throttling.UserRateThrottle',
+    ],
+    'DEFAULT_THROTTLE_RATES': {
+        'anon': '20/minute',
+        'user': '120/minute',
+    },
+}
+
+
+# Session security
+
+SESSION_COOKIE_AGE = 14400
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True

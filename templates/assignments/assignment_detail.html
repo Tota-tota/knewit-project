@@ -1,0 +1,2 @@
+{% extends 'assignments/base.html' %}{% block content %}<h1>{{ task.task_name }}</h1><div class="card"><p>{{ task.description|linebreaksbr }}</p><p>Группа: {{ task.group|default:'Не привязана' }}</p><p>Срок: {{ task.deadline }}</p></div>
+<p><a class="button" href="{% url 'submission_list' task.id %}">Решения</a> <a href="{% url 'update_task' task.id %}">Изменить</a> <a href="{% url 'delete_task' task.id %}">Удалить</a></p>{% endblock %}

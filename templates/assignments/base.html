@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}KnewIT — задания{% endblock %}</title>
+<style>body{font-family:system-ui;max-width:960px;margin:32px auto;padding:0 20px;color:#18202a}a{color:#1367d1}nav{display:flex;gap:16px;margin-bottom:24px}.card{border:1px solid #dbe2ea;border-radius:12px;padding:18px;margin:12px 0}.errorlist,.error{color:#b42318}input,textarea,select{width:100%;box-sizing:border-box;padding:10px;margin:6px 0 14px}button,.button{display:inline-block;background:#1367d1;color:white;border:0;border-radius:8px;padding:10px 14px;text-decoration:none}.muted{color:#667085}.status{font-weight:700}</style>
+</head><body><nav>{% if request.user.role == 'teacher' %}<a href="{% url 'task_list' %}">Задания</a><a href="{% url 'teacher_dashboard' %}">Кабинет</a>{% else %}<a href="{% url 'student_dashboard' %}#assignments">Задания</a>{% endif %}</nav>
+{% if messages %}{% for message in messages %}<p class="{% if message.tags == 'error' %}error{% endif %}">{{ message }}</p>{% endfor %}{% endif %}
+{% block content %}{% endblock %}</body></html>

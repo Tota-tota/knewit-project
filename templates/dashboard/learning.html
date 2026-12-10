@@ -1,0 +1,58 @@
+<h1 class="mb-4">Учебный кабинет</h1>
+<section id="courses" class="card card-body mb-3">
+  <h2>Курсы</h2>
+  <a href="?">Все курсы</a>
+  {% for course in courses %}<a href="?course={{ course.id }}">{{ course.title }}</a>{% empty %}<p>Нет доступных курсов.</p>{% endfor %}
+</section>
+<section id="groups" class="card card-body mb-3">
+  <h2>Группы</h2>
+  {% for group in groups %}
+    <a href="?group={{ group.id }}">{{ group.course.title }} · {{ group.name }}</a>
+    {% if teaching %}<ul>{% for entry in group.enrollments.all %}{% if entry.is_active %}<li>{{ entry.student.get_full_name|default:entry.student.username }}</li>{% endif %}{% endfor %}</ul>{% endif %}
+  {% empty %}<p>Нет доступных групп.</p>{% endfor %}
+</section>
+<section id="lessons" class="card card-body mb-3">
+  <h2>Модули и уроки</h2>
+  {% for module in modules %}
+    <h3>{{ module.title }}</h3>
+    {% for item in lessons %}{% if item.module_id == module.id %}<a href="?lesson={{ item.id }}">{{ item.title }}</a>{% endif %}{% endfor %}
+  {% empty %}<p>Нет доступных модулей.</p>{% endfor %}
+  {% if lesson %}
+    <h3>{{ lesson.title }}</h3><p>{{ lesson.description|linebreaksbr }}</p>
+    {% for material in materials %}
+      <h4>{{ material.title }}</h4><p>{{ material.content|linebreaksbr }}</p>
+      {% if material.external_url|slice:':8' == 'https://' %}<a href="{{ material.external_url }}">Открыть материал</a>{% endif %}
+    {% endfor %}
+    {% if teaching and groups %}
+      <form method="post" action="{% url 'classroom-schedule' lesson.id %}">
+        {% csrf_token %}<label for="group">Группа аудитории</label>
+        <select name="group" id="group" required>{% for group in groups %}<option value="{{ group.id }}">{{ group.name }}</option>{% endfor %}</select>
+        <button class="btn btn-primary">Открыть аудиторию</button>
+      </form>
+    {% endif %}
+  {% endif %}
+</section>
+<section id="sessions" class="card card-body mb-3">
+  <h2>Занятия</h2>
+  {% for session in sessions %}
+    {% if teaching or session.status != 'scheduled' %}
+      <a href="{% url 'classroom:session-room' session.id %}">{{ session.lesson.title }} · {{ session.group.name }} · {{ session.get_status_display }}{% if session.status == 'ended' %} · заметки и запись{% endif %}</a>
+    {% endif %}
+  {% empty %}<p>Нет занятий.</p>{% endfor %}
+</section>
+<section id="assignments" class="card card-body mb-3">
+  <h2>Домашние задания</h2>
+  {% if teaching %}<p><a href="{% url 'create_task' %}">Создать задание</a></p>{% endif %}
+  {% if lesson %}<p>Задания групп этого курса.</p>{% endif %}
+  {% for assignment, submission in assignment_rows %}
+    <p>
+      <a href="{% if teaching %}{% url 'task_detail' assignment.id %}{% elif submission %}{% url 'my_submission' assignment.id %}{% else %}{% url 'submit_task' assignment.id %}{% endif %}">{{ assignment.task_name }}</a>
+      · {{ assignment.group|default:'Без группы' }} · срок {{ assignment.deadline }}
+      {% if submission %}· {{ submission.get_status_display }}{% if submission.teacher_comment %} · {{ submission.teacher_comment }}{% endif %}{% endif %}
+    </p>
+  {% empty %}<p>Нет заданий.</p>{% endfor %}
+  {% if teaching %}
+    <h3 id="reviews">Ожидают проверки</h3>
+    {% for submission in reviews %}<a href="{% url 'review_submission' submission.id %}">{{ submission.assignment }} · {{ submission.student.username }} · попытка {{ submission.attempt }}</a>{% empty %}<p>Нет работ.</p>{% endfor %}
+  {% endif %}
+</section>

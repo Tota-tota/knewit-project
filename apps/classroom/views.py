@@ -1,7 +1,7 @@
 import asyncio
 import json
 import re
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from uuid import uuid4
 
 from asgiref.sync import async_to_sync
@@ -325,7 +325,9 @@ class SessionRecordingView(APIView):
         recording = session.recordings.order_by('-created_at').first()
         if recording is None:
             return Response({'detail': 'Запись ещё не создана.'}, status=404)
-        if recording.status == LessonRecording.Status.READY and not _recording_file(recording.file_key):
+        if recording.status == LessonRecording.Status.READY and not _recording_file(
+            recording.file_key, recording.size_bytes,
+        ):
             recording.status = LessonRecording.Status.FAILED
             recording.error = 'Файл готовой записи недоступен.'
             LessonRecording.objects.filter(pk=recording.pk, status=LessonRecording.Status.READY).update(
@@ -447,7 +449,7 @@ class RecordingPlaybackView(APIView):
         )
         if not can_access_session(request.user, recording.session):
             return Response(status=404)
-        file_info = _recording_file(recording.file_key)
+        file_info = _recording_file(recording.file_key, recording.size_bytes)
         if not file_info:
             return Response({'detail': 'Файл записи недоступен.'}, status=404)
         path, size = file_info
@@ -484,7 +486,7 @@ class RecordingPlaybackView(APIView):
         return response
 
 
-def _recording_file(file_key):
+def _recording_file(file_key, expected_size=None):
     if not file_key:
         return None
     try:
@@ -492,11 +494,41 @@ def _recording_file(file_key):
         path = (root / file_key).resolve()
         if path.is_relative_to(root) and path.is_file():
             size = path.stat().st_size
-            if size:
+            if size and (not expected_size or size == expected_size):
                 return path, size
     except (OSError, ValueError, RuntimeError):
         pass
     return None
+
+
+def _complete_mp4(path, size):
+    required = {b'ftyp', b'moov', b'mdat'}
+    offset = 0
+    try:
+        with path.open('rb') as stream:
+            while offset < size:
+                stream.seek(offset)
+                header = stream.read(8)
+                if len(header) != 8:
+                    return False
+                box_size = int.from_bytes(header[:4], 'big')
+                header_size = 8
+                if box_size == 1:
+                    extended = stream.read(8)
+                    if len(extended) != 8:
+                        return False
+                    box_size = int.from_bytes(extended, 'big')
+                    header_size = 16
+                elif box_size == 0:
+                    box_size = size - offset
+                if box_size < header_size or offset + box_size > size:
+                    return False
+                if box_size > header_size:
+                    required.discard(header[4:])
+                offset += box_size
+    except OSError:
+        return False
+    return not required
 
 
 def _update_recording(recording, info):
@@ -506,14 +538,19 @@ def _update_recording(recording, info):
     recording.egress_id = info.egress_id
     if info.status == api.EgressStatus.EGRESS_COMPLETE:
         file_info = _recording_file(recording.file_key)
-        if file_info:
+        outputs = info.file_results or ([info.file] if info.HasField('file') else [])
+        output = next((item for item in outputs if PurePosixPath(item.filename).name == recording.file_key), None)
+        if not file_info:
+            recording.status = LessonRecording.Status.FAILED
+            recording.error = 'Egress завершён, но итоговый файл не найден или пуст.'
+        elif outputs and (output is None or output.size != file_info[1] or not _complete_mp4(*file_info)):
+            recording.status = LessonRecording.Status.FAILED
+            recording.error = 'Итоговый MP4 повреждён или отличается от результата Egress.'
+        else:
             recording.status = LessonRecording.Status.READY
             recording.size_bytes = file_info[1]
             recording.duration_seconds = max(0, info.ended_at - info.started_at) // 1_000_000_000
             recording.error = ''
-        else:
-            recording.status = LessonRecording.Status.FAILED
-            recording.error = 'Egress завершён, но итоговый файл не найден или пуст.'
     elif info.status in (
         api.EgressStatus.EGRESS_FAILED, api.EgressStatus.EGRESS_ABORTED, api.EgressStatus.EGRESS_LIMIT_REACHED,
     ):
@@ -530,6 +567,51 @@ def _update_recording(recording, info):
             target_type='LessonRecording', target_id=recording.pk,
             details={'status': recording.status},
         )
+
+
+class LiveKitAdmissionView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        from urllib.parse import parse_qs
+
+        raw_query = request.headers.get('X-KnewIT-Signal-Query', '')
+        if len(raw_query) > 8192:
+            return Response(status=400)
+        try:
+            tokens = parse_qs(raw_query, max_num_fields=32).get('access_token', [])
+        except ValueError:
+            return Response(status=400)
+        authorization = request.headers.get('Authorization', '')
+        if authorization:
+            scheme, _, bearer = authorization.partition(' ')
+            if scheme.lower() != 'bearer' or not bearer:
+                return Response(status=401)
+            if not tokens or bearer not in tokens:
+                tokens.append(bearer)
+        if len(tokens) != 1 or len(tokens[0]) > 4096:
+            return Response(status=401)
+        try:
+            claims = api.TokenVerifier(settings.LIVEKIT_API_KEY, settings.LIVEKIT_API_SECRET).verify(tokens[0])
+        except Exception:
+            return Response(status=401)
+        identity = claims.identity
+        grant = claims.video
+        if not grant or not grant.room_join or not identity.isascii() or not identity.isdecimal() or len(identity) > 18:
+            return Response(status=403)
+        session = LiveSession.objects.select_related('lesson__module', 'group__course').filter(
+            room_name=grant.room, status=LiveSession.Status.ACTIVE,
+            group__is_active=True, group__course__is_active=True,
+        ).first()
+        user = get_user_model().objects.filter(pk=int(identity)).first()
+        if not session or not user or not can_access_session(user, session):
+            return Response(status=403)
+        if session.recording_enabled and not session.participants.filter(
+            user=user, recording_consent_at__isnull=False,
+        ).exists():
+            return Response(status=403)
+        return Response(status=204)
 
 
 class LiveKitWebhookView(APIView):

@@ -1,3 +1,7 @@
+{
+    default_sni {$PUBLIC_HOST}
+}
+
 https://{$PUBLIC_HOST} {
     tls internal
     handle_path /static/* {
@@ -5,6 +9,7 @@ https://{$PUBLIC_HOST} {
         file_server
     }
     respond /api/classroom/webhooks/livekit/ 404
+    respond /api/classroom/internal/livekit-admission/ 404
     reverse_proxy {$DJANGO_UPSTREAM} {
         header_up X-Forwarded-Proto https
     }
@@ -14,6 +19,14 @@ https://{$PUBLIC_HOST}:8443 {
     tls internal
     @signaling path /rtc /rtc/*
     handle @signaling {
+        forward_auth {$DJANGO_UPSTREAM} {
+            uri /api/classroom/internal/livekit-admission/?
+            header_up Host {$PUBLIC_HOST}
+            header_up X-Forwarded-Proto https
+            header_up X-KnewIT-Signal-Query {orig_query}
+            header_up -Upgrade
+            header_up -Connection
+        }
         reverse_proxy livekit:7880
     }
     respond 404
@@ -29,6 +42,18 @@ https://{$PUBLIC_HOST}:8443 {
             header_up Host {$PUBLIC_HOST}
             header_up X-Forwarded-Proto https
         }
+    }
+    respond 404
+}
+
+# Host-side Django room and Egress RPCs. Never expose raw signaling here.
+http://:7880 {
+    @rpc {
+        method POST
+        path /twirp/livekit.RoomService/* /twirp/livekit.Egress/*
+    }
+    handle @rpc {
+        reverse_proxy livekit:7880
     }
     respond 404
 }

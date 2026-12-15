@@ -1,15 +1,20 @@
+from datetime import date, datetime, time, timedelta
+
 from django.shortcuts import render, redirect
-from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.http import HttpResponseNotAllowed
+from django.db.models import OuterRef, Subquery
+from django.db.models.functions import Coalesce
+from django.http import HttpResponseBadRequest, HttpResponseNotAllowed
 from django.contrib import messages
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.assignments.models import Assignment, Submission
 from apps.assignments.views import _student_assignments
-from apps.classroom.models import LiveSession
+from apps.classroom.models import LessonRecording, LiveSession
 from apps.classroom.services import sessions_for_user
 from apps.courses.views import get_available_courses
 from apps.groups.views import get_available_groups
@@ -131,7 +136,62 @@ def classroom_schedule(request, lesson_id):
 def manager_dashboard(request):
     if not request.user.role == "manager":
         raise PermissionDenied
-    return render(request, "dashboard/manager.html")
+
+    selected_date = timezone.localdate()
+    if request.GET.get('week'):
+        try:
+            selected_date = date.fromisoformat(request.GET['week'])
+            if selected_date.isoformat() != request.GET['week']:
+                raise ValueError
+        except ValueError:
+            return HttpResponseBadRequest('Выберите дату в формате ГГГГ-ММ-ДД.')
+    try:
+        monday = selected_date - timedelta(days=selected_date.weekday())
+        next_monday = monday + timedelta(days=7)
+    except OverflowError:
+        return HttpResponseBadRequest('Дата выходит за пределы календаря.')
+
+    teacher_id = request.GET.get('teacher', '')
+    group_id = request.GET.get('group', '')
+    for value in (teacher_id, group_id):
+        if value and (not value.isascii() or not value.isdecimal() or len(value) > 18):
+            return HttpResponseBadRequest('Выберите преподавателя и группу из списка.')
+
+    sessions = LiveSession.objects.all()
+    teachers = get_user_model().objects.filter(hosted_live_sessions__isnull=False).distinct()
+    groups = get_available_groups(request.user).filter(live_sessions__isnull=False).distinct()
+    recording_status = LessonRecording.objects.filter(session=OuterRef('pk')).order_by('-created_at', '-pk')
+    start = timezone.make_aware(datetime.combine(monday, time.min))
+    end = timezone.make_aware(datetime.combine(next_monday, time.min))
+    sessions = sessions.select_related('teacher', 'group', 'lesson').annotate(
+        display_at=Coalesce('started_at', 'created_at'),
+        recording_status=Subquery(recording_status.values('status')[:1]),
+    ).filter(display_at__gte=start, display_at__lt=end).order_by('display_at', 'pk')
+    if teacher_id:
+        sessions = sessions.filter(teacher_id=teacher_id)
+    if group_id:
+        sessions = sessions.filter(group_id=group_id)
+
+    calendar = {monday + timedelta(days=offset): [] for offset in range(7)}
+    counts = dict.fromkeys(LiveSession.Status.values, 0)
+    recording_labels = dict(LessonRecording.Status.choices)
+    for session in sessions:
+        counts[session.status] += 1
+        session.recording_label = recording_labels.get(session.recording_status, '—')
+        if session.started_at:
+            calendar[timezone.localdate(session.started_at)].append(session)
+
+    return render(request, 'dashboard/manager.html', {
+        'week': monday,
+        'week_end': next_monday - timedelta(days=1),
+        'calendar': calendar,
+        'teachers': teachers.order_by('last_name', 'first_name', 'username'),
+        'groups': groups.order_by('name', 'pk'),
+        'teacher_id': teacher_id,
+        'group_id': group_id,
+        'counts': counts,
+        'sessions': sessions,
+    })
 
 
 def logout_view(request):

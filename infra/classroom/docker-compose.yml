@@ -49,7 +49,6 @@ services:
             - http://caddy:8081/api/classroom/webhooks/livekit/
     networks: [media]
     ports:
-      - "127.0.0.1:7880:7880/tcp"
       - "${BIND_ADDRESS:-127.0.0.1}:7881:7881/tcp"
       - "${BIND_ADDRESS:-127.0.0.1}:50000-50100:50000-50100/udp"
     restart: unless-stopped
@@ -107,6 +106,7 @@ services:
       - caddy-config:/config
     networks: [media]
     ports:
+      - "127.0.0.1:7880:7880/tcp"
       - "${BIND_ADDRESS:-127.0.0.1}:443:443"
       - "${BIND_ADDRESS:-127.0.0.1}:8443:8443/tcp"
     restart: unless-stopped

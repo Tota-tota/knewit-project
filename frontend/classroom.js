@@ -27,7 +27,8 @@ const editor = new Editor({
     CodeBlockLowlight.configure({ lowlight: createLowlight(common), defaultLanguage: 'python' }),
   ],
   content: empty,
-  onUpdate() {
+  onUpdate({editor: currentEditor}) {
+    if (!writable || !currentEditor.isEditable) return;
     revision += 1;
     status.textContent = 'Есть изменения';
     clearTimeout(timer);
@@ -65,13 +66,13 @@ function connect() {
     const message = JSON.parse(data);
     if (message.type === 'notes.snapshot') {
       loaded = true;
-      editor.setEditable(writable && message.can_edit);
+      editor.setEditable(writable && message.can_edit, false);
       if (!baseKnown || revision === savedRevision) applyDocument(message);
       else if (message.version !== version) conflict(message);
       else save();
       baseKnown = true;
     } else if (message.type === 'notes.updated' && message.version > version) {
-      if (revision === savedRevision) applyDocument(message);
+      if (!writable || revision === savedRevision) applyDocument(message);
       else conflict(message);
     } else if (message.type === 'notes.saved' && pending !== null) {
       version = message.version;
@@ -92,7 +93,7 @@ function connect() {
     pending = null;
     if (code === 4403 || code === 4404 || code === 4401) {
       blocked = true;
-      editor.setEditable(false);
+      editor.setEditable(false, false);
       editor.commands.setContent(empty, {emitUpdate: false});
       status.textContent = 'Доступ закрыт';
     } else {

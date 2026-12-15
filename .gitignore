@@ -1,6 +1,7 @@
 .env
 infra/classroom/.env
 private_recordings/
+.knewit-runtime/
 .env.*
 !.env.example
 !.env.demo.example

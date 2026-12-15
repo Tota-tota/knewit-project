@@ -1,3 +1,4 @@
+import asyncio
 from datetime import timedelta
 import logging
 
@@ -128,9 +129,13 @@ def issue_livekit_token(user, session):
 
 async def ensure_livekit_room(room_name):
     async with livekit_client(timeout=3) as client:
-        await client.room.create_room(api.CreateRoomRequest(
-            name=room_name, empty_timeout=300, departure_timeout=120,
-        ))
+        # Bound the full RPC even when the SDK overrides the session timeout.
+        await asyncio.wait_for(
+            client.room.create_room(api.CreateRoomRequest(
+                name=room_name, empty_timeout=300, departure_timeout=120,
+            )),
+            timeout=3,
+        )
 
 
 async def start_room_recording(session, file_key):

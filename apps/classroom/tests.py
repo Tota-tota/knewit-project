@@ -6,6 +6,7 @@ from tempfile import TemporaryDirectory
 from django.contrib.auth import get_user_model
 from django.test import override_settings
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework.test import APITestCase
 from livekit import api
 
@@ -31,6 +32,30 @@ class ClassroomAPITests(APITestCase):
         self.provisioning = patch('apps.classroom.views.ensure_livekit_room', new_callable=AsyncMock)
         self.room = self.provisioning.start()
         self.addCleanup(self.provisioning.stop)
+
+    @override_settings(LIVEKIT_API_KEY='devkey', LIVEKIT_API_SECRET='test-only-not-a-real-secret-value')
+    def test_signaling_admission_checks_current_membership_consent_and_room(self):
+        from .services import issue_livekit_token
+
+        session = self.create_session(status=LiveSession.Status.ACTIVE, recording_enabled=True)
+        url = reverse('classroom:livekit-admission')
+        valid = issue_livekit_token(self.student, session)
+        other = issue_livekit_token(self.other_student, session)
+        query = f'access_token={valid}'
+        self.assertEqual(self.client.get(url).status_code, 401)
+        self.assertEqual(self.client.get(url, HTTP_X_KNEWIT_SIGNAL_QUERY=query).status_code, 403)
+        SessionParticipant.objects.create(session=session, user=self.student, recording_consent_at=session.created_at)
+        self.assertEqual(self.client.get(url, HTTP_X_KNEWIT_SIGNAL_QUERY=query).status_code, 204)
+        self.assertEqual(self.client.get(url, HTTP_AUTHORIZATION=f'Bearer {valid}').status_code, 204)
+        self.assertEqual(self.client.get(
+            url, HTTP_X_KNEWIT_SIGNAL_QUERY=query, HTTP_AUTHORIZATION=f'Bearer {other}',
+        ).status_code, 401)
+        Enrollment.objects.filter(group=self.group, student=self.student).update(is_active=False)
+        self.assertEqual(self.client.get(url, HTTP_X_KNEWIT_SIGNAL_QUERY=query).status_code, 403)
+        Enrollment.objects.filter(group=self.group, student=self.student).update(is_active=True)
+        session.status = LiveSession.Status.ENDED
+        session.save(update_fields=['status'])
+        self.assertEqual(self.client.get(url, HTTP_X_KNEWIT_SIGNAL_QUERY=query).status_code, 403)
 
     @override_settings(LIVEKIT_API_KEY='devkey', LIVEKIT_API_SECRET='test-only-not-a-real-secret-value')
     def test_provisioning_failure_returns_no_token_and_ended_room_is_never_provisioned(self):
@@ -114,6 +139,31 @@ class ClassroomAPITests(APITestCase):
         defaults = {'lesson': self.lesson, 'group': self.group, 'teacher': self.teacher}
         defaults.update(kwargs)
         return LiveSession.objects.create(**defaults)
+
+    def test_manager_filters_real_sessions_and_shows_recording_status(self):
+        manager = User.objects.create_user(username='manager', role='manager')
+        self.client.force_login(manager)
+        now = timezone.now()
+        session = self.create_session(status=LiveSession.Status.ENDED, started_at=now, ended_at=now)
+        LessonRecording.objects.create(session=session, status=LessonRecording.Status.READY)
+        other = self.create_session(
+            lesson=self.other_lesson, group=self.other_group, teacher=self.other_teacher,
+            status=LiveSession.Status.ENDED, started_at=now, ended_at=now,
+        )
+        url = reverse('manager_dashboard')
+        row = f'data-session-id="{session.pk}"'
+        other_row = f'data-session-id="{other.pk}"'
+        self.assertContains(self.client.get(url), other_row)
+        response = self.client.get(url, {
+            'week': timezone.localdate(now).isoformat(),
+            'teacher': self.teacher.pk,
+            'group': self.group.pk,
+        })
+        self.assertContains(response, row)
+        self.assertContains(response, 'Готово')
+        self.assertNotContains(response, other_row)
+        self.assertNotContains(self.client.get(url, {'week': '2020-01-01'}), row)
+        self.assertEqual(self.client.get(url, {'teacher': 'invalid'}).status_code, 400)
 
     def test_teacher_creates_session_for_own_group(self):
         self.client.force_authenticate(self.teacher)

@@ -2,6 +2,7 @@ from django.urls import path
 
 from .views import (
     LiveKitWebhookView,
+    LiveKitAdmissionView,
     RecordingPlaybackView,
     ParticipantMuteView,
     SessionEndView,
@@ -30,4 +31,5 @@ urlpatterns = [
     path('sessions/<int:pk>/recording/', SessionRecordingView.as_view(), name='session-recording'),
     path('recordings/<int:recording_id>/play/', RecordingPlaybackView.as_view(), name='recording-playback'),
     path('webhooks/livekit/', LiveKitWebhookView.as_view(), name='livekit-webhook'),
+    path('internal/livekit-admission/', LiveKitAdmissionView.as_view(), name='livekit-admission'),
 ]

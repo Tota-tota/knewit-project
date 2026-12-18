@@ -418,8 +418,9 @@ class ClassroomAPITests(APITestCase):
         session = self.create_session()
         self.client.force_login(self.other_student)
         dashboard = self.client.get(reverse('student_dashboard'))
-        self.assertContains(dashboard, self.other_group.name)
-        self.assertNotContains(dashboard, self.group.name)
+        self.assertContains(dashboard, f'href="?group={self.other_group.pk}"')
+        self.assertNotContains(dashboard, f'href="?group={self.group.pk}"')
+        self.assertQuerySetEqual(dashboard.context['groups'], [self.other_group])
         self.assertEqual(self.client.get(reverse('student_dashboard'), {'group': self.group.pk}).status_code, 404)
         self.assertEqual(self.client.get(reverse('classroom:session-room', args=[session.pk])).status_code, 404)
 

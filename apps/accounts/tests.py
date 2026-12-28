@@ -1,6 +1,11 @@
 from django.test import TestCase
 from django.urls import reverse
 from apps.accounts.models import User
+from apps.assignments.models import Assignment, Submission
+from apps.classroom.models import LessonRecording, LiveSession
+from apps.courses.models import Course
+from apps.groups.models import Enrollment, Group
+from apps.materials.models import Lesson, Module
 
 
 class RoleLoginTests(TestCase):
@@ -35,3 +40,63 @@ class RoleLoginTests(TestCase):
         user = User.objects.get(username="student")
         self.assertNotEqual(user.password, "Test-pass-123")
         self.assertTrue(user.password.startswith("pbkdf2_sha256$"))
+
+
+class LearningDashboardOverviewTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.teacher = User.objects.create_user(username='teacher-a', password='pass', role='teacher')
+        cls.other_teacher = User.objects.create_user(username='teacher-b', password='pass', role='teacher')
+        cls.student = User.objects.create_user(username='student-a', password='pass', role='student')
+
+        cls.course = Course.objects.create(title='Python', teacher=cls.teacher)
+        cls.group = Group.objects.create(name='PY-1', course=cls.course)
+        Enrollment.objects.create(group=cls.group, student=cls.student)
+        module = Module.objects.create(title='Основы', course=cls.course, is_published=True)
+        lesson = Lesson.objects.create(title='Циклы', module=module, is_published=True)
+        cls.session = LiveSession.objects.create(lesson=lesson, group=cls.group, teacher=cls.teacher)
+        LessonRecording.objects.create(
+            session=cls.session, status=LessonRecording.Status.READY,
+            file_key='safe.mp4', duration_seconds=120,
+        )
+        cls.assignment = Assignment.objects.create(
+            task_name='Циклы: практика', author=cls.teacher, group=cls.group,
+        )
+
+        other_course = Course.objects.create(title='Секретный курс', teacher=cls.other_teacher)
+        other_group = Group.objects.create(name='SECRET', course=other_course)
+        other_module = Module.objects.create(title='Скрытый модуль', course=other_course, is_published=True)
+        other_lesson = Lesson.objects.create(title='Скрытый урок', module=other_module, is_published=True)
+        other_session = LiveSession.objects.create(
+            lesson=other_lesson, group=other_group, teacher=cls.other_teacher,
+        )
+        LessonRecording.objects.create(
+            session=other_session, status=LessonRecording.Status.READY, file_key='secret.mp4',
+        )
+        Assignment.objects.create(
+            task_name='Секретное задание', author=cls.other_teacher, group=other_group,
+        )
+
+    def test_student_overview_shows_only_enrolled_group_data(self):
+        self.client.force_login(self.student)
+        response = self.client.get(reverse('student_dashboard'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Циклы: практика')
+        self.assertContains(response, 'Циклы')
+        self.assertContains(response, 'Доступные записи')
+        self.assertNotContains(response, 'Секретное задание')
+        self.assertNotContains(response, 'Скрытый урок')
+
+    def test_teacher_overview_counts_pending_reviews_and_hides_other_teacher(self):
+        Submission.objects.create(
+            assignment=self.assignment, student=self.student, description='Решение',
+        )
+        self.client.force_login(self.teacher)
+        response = self.client.get(reverse('teacher_dashboard'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['overview']['pending_review_count'], 1)
+        self.assertEqual(response.context['overview']['recording_count'], 1)
+        self.assertContains(response, 'Циклы: практика')
+        self.assertNotContains(response, 'Секретное задание')

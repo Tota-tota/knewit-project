@@ -60,6 +60,8 @@ def learning_dashboard(request, teacher):
     lessons = get_available_lessons(user)
     sessions = sessions_for_user(user)
     assignments = Assignment.objects.filter(author=user) if teacher else _student_assignments(user)
+    overview_sessions = sessions
+    overview_assignments = assignments
     selected_course = selected_group = selected_lesson = None
     for key in ('course', 'group', 'lesson'):
         value = request.GET.get(key)
@@ -85,8 +87,34 @@ def learning_dashboard(request, teacher):
         sessions = sessions.filter(group__course=selected_course)
     latest = {}
     if not teacher:
-        for submission in Submission.objects.filter(student=user, assignment__in=assignments).order_by('attempt'):
+        for submission in Submission.objects.filter(
+            student=user, assignment__in=overview_assignments,
+        ).order_by('attempt'):
             latest[submission.assignment_id] = submission
+    pending_reviews = Submission.objects.filter(
+        assignment__in=overview_assignments, status=Submission.Status.SUBMITTED,
+    ).select_related('assignment', 'student') if teacher else Submission.objects.none()
+    dashboard_assignments = list(
+        overview_assignments.select_related('group', 'group__course').order_by('deadline', 'pk')[:5]
+    )
+    dashboard_assignment_rows = [
+        (assignment, latest.get(assignment.pk)) for assignment in dashboard_assignments
+    ]
+    dashboard_sessions = overview_sessions.exclude(
+        status=LiveSession.Status.ENDED,
+    ).select_related('group', 'lesson').order_by('-status', '-created_at', '-pk')[:5]
+    recordings = LessonRecording.objects.filter(
+        session__in=overview_sessions, status=LessonRecording.Status.READY,
+    ).select_related('session__lesson', 'session__group').order_by('-created_at', '-pk')[:5]
+    overview = {
+        'course_count': courses.count(),
+        'group_count': groups.count(),
+        'assignment_count': overview_assignments.count(),
+        'pending_review_count': pending_reviews.count(),
+        'recording_count': LessonRecording.objects.filter(
+            session__in=overview_sessions, status=LessonRecording.Status.READY,
+        ).count(),
+    }
     return render(request, 'dashboard/teacher.html' if teacher else 'dashboard/student.html', {
         'teaching': teacher,
         'courses': courses,
@@ -100,6 +128,11 @@ def learning_dashboard(request, teacher):
         'reviews': Submission.objects.filter(
             assignment__in=assignments, status=Submission.Status.SUBMITTED,
         ).select_related('assignment', 'student') if teacher else [],
+        'overview': overview,
+        'dashboard_sessions': dashboard_sessions,
+        'dashboard_assignment_rows': dashboard_assignment_rows,
+        'dashboard_recordings': recordings,
+        'now': timezone.now(),
     })
 
 

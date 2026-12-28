@@ -1,4 +1,49 @@
-<h1 class="mb-4">Учебный кабинет</h1>
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="mb-1">{% if teaching %}Кабинет преподавателя{% else %}Кабинет ученика{% endif %}</h1>
+    <p class="text-muted mb-0">Актуальная сводка по вашим курсам и занятиям</p>
+  </div>
+</div>
+
+<section aria-labelledby="overview-heading" class="mb-4">
+  <h2 id="overview-heading" class="sr-only">Обзор</h2>
+  <div class="row">
+    <div class="col-sm-6 col-xl-3 mb-3"><div class="kn-card h-100"><div class="small font-weight-bold text-muted">Курсы</div><div class="kn-stat-value">{{ overview.course_count }}</div></div></div>
+    <div class="col-sm-6 col-xl-3 mb-3"><div class="kn-card h-100"><div class="small font-weight-bold text-muted">Группы</div><div class="kn-stat-value">{{ overview.group_count }}</div></div></div>
+    <div class="col-sm-6 col-xl-3 mb-3"><div class="kn-card h-100"><div class="small font-weight-bold text-muted">{% if teaching %}Работы на проверке{% else %}Доступные задания{% endif %}</div><div class="kn-stat-value">{% if teaching %}{{ overview.pending_review_count }}{% else %}{{ overview.assignment_count }}{% endif %}</div></div></div>
+    <div class="col-sm-6 col-xl-3 mb-3"><div class="kn-card h-100"><div class="small font-weight-bold text-muted">Доступные записи</div><div class="kn-stat-value">{{ overview.recording_count }}</div></div></div>
+  </div>
+
+  <div class="row">
+    <div class="col-xl-4 mb-3">
+      <div class="kn-card h-100">
+        <h3 class="kn-card-title">Аудитории</h3>
+        {% for session in dashboard_sessions %}
+          <p><a href="{% url 'classroom:session-room' session.id %}">{{ session.lesson.title }}</a><br><span class="small text-muted">{{ session.group.name }} · {{ session.get_status_display }}</span></p>
+        {% empty %}<p class="text-muted mb-0">Нет активных или запланированных аудиторий.</p>{% endfor %}
+      </div>
+    </div>
+    <div class="col-xl-4 mb-3">
+      <div class="kn-card h-100">
+        <h3 class="kn-card-title">Ближайшие дедлайны</h3>
+        {% for assignment, submission in dashboard_assignment_rows %}
+          <p>
+            <a href="{% if teaching %}{% url 'task_detail' assignment.id %}{% elif submission %}{% url 'my_submission' assignment.id %}{% else %}{% url 'submit_task' assignment.id %}{% endif %}">{{ assignment.task_name }}</a><br>
+            <span class="small {% if assignment.deadline < now and not submission %}text-danger{% else %}text-muted{% endif %}">{{ assignment.deadline|date:'d.m.Y H:i' }}{% if submission %} · {{ submission.get_status_display }}{% elif assignment.deadline < now %} · просрочено{% endif %}</span>
+          </p>
+        {% empty %}<p class="text-muted mb-0">Нет доступных заданий.</p>{% endfor %}
+      </div>
+    </div>
+    <div class="col-xl-4 mb-3">
+      <div class="kn-card h-100">
+        <h3 class="kn-card-title">Записи занятий</h3>
+        {% for recording in dashboard_recordings %}
+          <p><a href="{% url 'classroom:session-room' recording.session_id %}">{{ recording.session.lesson.title }}</a><br><span class="small text-muted">{{ recording.session.group.name }}{% if recording.duration_seconds %} · {{ recording.duration_seconds }} сек.{% endif %}</span></p>
+        {% empty %}<p class="text-muted mb-0">Готовых записей пока нет.</p>{% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
 <section id="courses" class="card card-body mb-3">
   <h2>Курсы</h2>
   <a href="?">Все курсы</a>

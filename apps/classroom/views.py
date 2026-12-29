@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 import re
 from pathlib import Path, PurePosixPath
 from uuid import uuid4
@@ -40,6 +41,59 @@ from .services import (
 
 ALLOWED_NOTE_NODES = {'doc', 'paragraph', 'text', 'heading', 'bulletList', 'orderedList', 'listItem', 'codeBlock', 'hardBreak'}
 ALLOWED_NOTE_MARKS = {'bold', 'italic', 'code'}
+logger = logging.getLogger(__name__)
+
+
+def _valid_note_attrs(kind, attrs):
+    if not isinstance(attrs, dict):
+        return False
+    if not attrs:
+        return True
+    if kind == 'heading':
+        level = attrs.get('level')
+        return set(attrs) == {'level'} and type(level) is int and 1 <= level <= 6
+    if kind == 'codeBlock':
+        return set(attrs) == {'language'} and attrs['language'] in (None, 'python', 'javascript', 'sql')
+    if kind == 'orderedList':
+        return _valid_ordered_list_attrs(attrs)
+    return False
+
+
+def _valid_ordered_list_attrs(attrs):
+    start = attrs.get('start', 1)
+    return (
+        set(attrs) <= {'start', 'type'} and type(start) is int
+        and 1 <= start <= 100000 and attrs.get('type') is None
+    )
+
+
+def _valid_note_mark(mark):
+    return (
+        isinstance(mark, dict) and set(mark) == {'type'}
+        and isinstance(mark['type'], str) and mark['type'] in ALLOWED_NOTE_MARKS
+    )
+
+
+def _valid_note_node(node, depth=0):
+    if (depth > 20 or not isinstance(node, dict) or not isinstance(node.get('type'), str)
+            or node['type'] not in ALLOWED_NOTE_NODES):
+        return False
+    if set(node) - {'type', 'content', 'text', 'attrs', 'marks'}:
+        return False
+    if 'text' in node and (node.get('type') != 'text' or not isinstance(node['text'], str)):
+        return False
+    return _valid_note_content(node, depth)
+
+
+def _valid_note_content(node, depth):
+    kind = node['type']
+    if not _valid_note_attrs(kind, node.get('attrs', {})):
+        return False
+    marks = node.get('marks', [])
+    children = node.get('content', [])
+    if not isinstance(marks, list) or not isinstance(children, list) or (marks and kind != 'text'):
+        return False
+    return all(map(_valid_note_mark, marks)) and all(_valid_note_node(child, depth + 1) for child in children)
 
 
 def _valid_notes_document(value):
@@ -49,40 +103,7 @@ def _valid_notes_document(value):
         size = len(json.dumps(value, ensure_ascii=False).encode('utf-8'))
     except (RecursionError, UnicodeError):
         return False
-    if size > 200_000:
-        return False
-
-    def check(node, depth=0):
-        if (depth > 20 or not isinstance(node, dict) or not isinstance(node.get('type'), str)
-                or node['type'] not in ALLOWED_NOTE_NODES):
-            return False
-        if set(node) - {'type', 'content', 'text', 'attrs', 'marks'}:
-            return False
-        if 'text' in node and (node.get('type') != 'text' or not isinstance(node['text'], str)):
-            return False
-        attrs = node.get('attrs', {})
-        if not isinstance(attrs, dict):
-            return False
-        kind = node['type']
-        if attrs and not (
-            (kind == 'heading' and set(attrs) == {'level'} and type(attrs['level']) is int and 1 <= attrs['level'] <= 6)
-            or (kind == 'codeBlock' and set(attrs) == {'language'} and attrs['language'] in (None, 'python', 'javascript', 'sql'))
-            or (kind == 'orderedList' and set(attrs) <= {'start', 'type'}
-                and type(attrs.get('start', 1)) is int and 1 <= attrs.get('start', 1) <= 100000
-                and attrs.get('type') is None)
-        ):
-            return False
-        marks = node.get('marks', [])
-        children = node.get('content', [])
-        if not isinstance(marks, list) or not isinstance(children, list) or (marks and kind != 'text'):
-            return False
-        for mark in marks:
-            if (not isinstance(mark, dict) or set(mark) != {'type'} or not isinstance(mark['type'], str)
-                    or mark['type'] not in ALLOWED_NOTE_MARKS):
-                return False
-        return all(check(child, depth + 1) for child in children)
-
-    return check(value)
+    return size <= 200_000 and _valid_note_node(value)
 
 
 def _accessible_session(user, pk):
@@ -436,6 +457,23 @@ async def _async_file_chunks(path, start, length):
         await asyncio.to_thread(chunks.close)
 
 
+def _playback_bounds(range_header, size):
+    if not range_header:
+        return 0, size - 1
+    match = re.fullmatch(r'bytes=([0-9]{0,20})-([0-9]{0,20})', range_header.strip())
+    if not match or not any(match.groups()):
+        return None
+    first, last = match.groups()
+    if not first:
+        start, end = max(0, size - int(last)), size - 1
+    else:
+        start = int(first)
+        end = min(int(last), size - 1) if last else size - 1
+    if start > end or start >= size:
+        return None
+    return start, end
+
+
 class RecordingPlaybackView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -453,23 +491,12 @@ class RecordingPlaybackView(APIView):
         if not file_info:
             return Response({'detail': 'Файл записи недоступен.'}, status=404)
         path, size = file_info
-        start, end = 0, size - 1
-        response_status = 200
         range_header = request.headers.get('Range')
-        if range_header:
-            match = re.fullmatch(r'bytes=([0-9]{0,20})-([0-9]{0,20})', range_header.strip())
-            if not match or (not match.group(1) and not match.group(2)):
-                return Response(status=416, headers={'Content-Range': f'bytes */{size}'})
-            if match.group(1):
-                start = int(match.group(1))
-                end = int(match.group(2)) if match.group(2) else size - 1
-            else:
-                suffix = int(match.group(2))
-                start = max(0, size - suffix)
-            end = min(end, size - 1)
-            if start > end or start >= size:
-                return Response(status=416, headers={'Content-Range': f'bytes */{size}'})
-            response_status = 206
+        bounds = _playback_bounds(range_header, size)
+        if bounds is None:
+            return Response(status=416, headers={'Content-Range': f'bytes */{size}'})
+        start, end = bounds
+        response_status = 206 if range_header else 200
         length = end - start + 1
         chunk_source = _async_file_chunks if isinstance(request._request, ASGIRequest) else _file_chunks
         response = StreamingHttpResponse(
@@ -496,8 +523,8 @@ def _recording_file(file_key, expected_size=None):
             size = path.stat().st_size
             if size and (not expected_size or size == expected_size):
                 return path, size
-    except (OSError, ValueError, RuntimeError):
-        pass
+    except (OSError, ValueError, RuntimeError) as exc:
+        logger.warning('Could not inspect lesson recording metadata (%s)', type(exc).__name__)
     return None
 
 
@@ -531,26 +558,30 @@ def _complete_mp4(path, size):
     return not required
 
 
+def _finish_recording(recording, info):
+    file_info = _recording_file(recording.file_key)
+    outputs = info.file_results or ([info.file] if info.HasField('file') else [])
+    output = next((item for item in outputs if PurePosixPath(item.filename).name == recording.file_key), None)
+    if not file_info:
+        recording.status = LessonRecording.Status.FAILED
+        recording.error = 'Egress завершён, но итоговый файл не найден или пуст.'
+    elif outputs and (output is None or output.size != file_info[1] or not _complete_mp4(*file_info)):
+        recording.status = LessonRecording.Status.FAILED
+        recording.error = 'Итоговый MP4 повреждён или отличается от результата Egress.'
+    else:
+        recording.status = LessonRecording.Status.READY
+        recording.size_bytes = file_info[1]
+        recording.duration_seconds = max(0, info.ended_at - info.started_at) // 1_000_000_000
+        recording.error = ''
+
+
 def _update_recording(recording, info):
     if recording.status == LessonRecording.Status.READY:
         return
     previous = recording.status
     recording.egress_id = info.egress_id
     if info.status == api.EgressStatus.EGRESS_COMPLETE:
-        file_info = _recording_file(recording.file_key)
-        outputs = info.file_results or ([info.file] if info.HasField('file') else [])
-        output = next((item for item in outputs if PurePosixPath(item.filename).name == recording.file_key), None)
-        if not file_info:
-            recording.status = LessonRecording.Status.FAILED
-            recording.error = 'Egress завершён, но итоговый файл не найден или пуст.'
-        elif outputs and (output is None or output.size != file_info[1] or not _complete_mp4(*file_info)):
-            recording.status = LessonRecording.Status.FAILED
-            recording.error = 'Итоговый MP4 повреждён или отличается от результата Egress.'
-        else:
-            recording.status = LessonRecording.Status.READY
-            recording.size_bytes = file_info[1]
-            recording.duration_seconds = max(0, info.ended_at - info.started_at) // 1_000_000_000
-            recording.error = ''
+        _finish_recording(recording, info)
     elif info.status in (
         api.EgressStatus.EGRESS_FAILED, api.EgressStatus.EGRESS_ABORTED, api.EgressStatus.EGRESS_LIMIT_REACHED,
     ):
@@ -569,31 +600,44 @@ def _update_recording(recording, info):
         )
 
 
+def _signal_token(request):
+    from urllib.parse import parse_qs
+
+    raw_query = request.headers.get('X-KnewIT-Signal-Query', '')
+    if len(raw_query) > 8192:
+        return None, 400
+    try:
+        tokens = parse_qs(raw_query, max_num_fields=32).get('access_token', [])
+    except ValueError:
+        return None, 400
+    authorization = request.headers.get('Authorization', '')
+    if authorization:
+        scheme, _, bearer = authorization.partition(' ')
+        if scheme.lower() != 'bearer' or not bearer:
+            return None, 401
+        if not tokens or bearer not in tokens:
+            tokens.append(bearer)
+    if len(tokens) != 1 or len(tokens[0]) > 4096:
+        return None, 401
+    return tokens[0], None
+
+
+def _has_recording_consent(session, user):
+    return not session.recording_enabled or session.participants.filter(
+        user=user, recording_consent_at__isnull=False,
+    ).exists()
+
+
 class LiveKitAdmissionView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
 
     def get(self, request):
-        from urllib.parse import parse_qs
-
-        raw_query = request.headers.get('X-KnewIT-Signal-Query', '')
-        if len(raw_query) > 8192:
-            return Response(status=400)
+        token, error = _signal_token(request)
+        if error:
+            return Response(status=error)
         try:
-            tokens = parse_qs(raw_query, max_num_fields=32).get('access_token', [])
-        except ValueError:
-            return Response(status=400)
-        authorization = request.headers.get('Authorization', '')
-        if authorization:
-            scheme, _, bearer = authorization.partition(' ')
-            if scheme.lower() != 'bearer' or not bearer:
-                return Response(status=401)
-            if not tokens or bearer not in tokens:
-                tokens.append(bearer)
-        if len(tokens) != 1 or len(tokens[0]) > 4096:
-            return Response(status=401)
-        try:
-            claims = api.TokenVerifier(settings.LIVEKIT_API_KEY, settings.LIVEKIT_API_SECRET).verify(tokens[0])
+            claims = api.TokenVerifier(settings.LIVEKIT_API_KEY, settings.LIVEKIT_API_SECRET).verify(token)
         except Exception:
             return Response(status=401)
         identity = claims.identity
@@ -607,11 +651,75 @@ class LiveKitAdmissionView(APIView):
         user = get_user_model().objects.filter(pk=int(identity)).first()
         if not session or not user or not can_access_session(user, session):
             return Response(status=403)
-        if session.recording_enabled and not session.participants.filter(
-            user=user, recording_consent_at__isnull=False,
-        ).exists():
+        if not _has_recording_consent(session, user):
             return Response(status=403)
         return Response(status=204)
+
+
+def _reject_invalid_join(event):
+    if event.event != 'participant_joined' or not event.participant.identity.isdecimal():
+        return None
+
+    candidate = LiveSession.objects.select_related(
+        'lesson__module', 'group__course',
+    ).filter(room_name=event.room.name).first()
+    identity = event.participant.identity
+    user = get_user_model().objects.filter(pk=int(identity)).first() if len(identity) <= 18 else None
+    if candidate and (
+        candidate.status != LiveSession.Status.ACTIVE
+        or not user or not user.is_active or not can_access_session(user, candidate)
+        or not _has_recording_consent(candidate, user)
+    ):
+        result = disconnect_media(candidate.room_name, identity)
+        return Response(status=503 if result == 'failed' else 200)
+    return None
+
+
+def _apply_participant_event(event, session):
+    auto_record = False
+    identity = getattr(event.participant, 'identity', '')
+    if identity.isascii() and identity.isdecimal() and len(identity) <= 18 and event.event in {
+        'participant_joined', 'participant_left',
+    }:
+        participant, _ = SessionParticipant.objects.select_for_update().get_or_create(
+            session=session,
+            user_id=int(identity),
+        )
+        now = timezone.now()
+        if event.event == 'participant_joined':
+            participant.first_joined_at = participant.first_joined_at or now
+            participant.last_joined_at = now
+            participant.left_at = None
+            participant.status = SessionParticipant.Status.PRESENT
+            auto_record = session.recording_enabled and participant.user_id == session.teacher_id
+        else:
+            participant.left_at = now
+            participant.status = SessionParticipant.Status.LEFT
+        participant.save()
+        AuditLog.objects.create(
+            actor=None, action=AuditLog.Action.PARTICIPANT_CHANGED,
+            target_type='SessionParticipant', target_id=participant.id,
+            details={'status': participant.status},
+        )
+    return auto_record
+
+
+def _apply_egress_event(event, session, egress_info):
+    if egress_info and event.event in {'egress_started', 'egress_updated', 'egress_ended'}:
+        recording = LessonRecording.objects.select_for_update().filter(
+            session=session,
+            egress_id=egress_info.egress_id,
+        ).first()
+        if recording is None:
+            file_output = egress_info.room_composite.file_outputs
+            if file_output:
+                recording = session.recordings.select_for_update().filter(
+                    file_key=Path(file_output[0].filepath).name, egress_id__isnull=True,
+                ).first()
+                if recording:
+                    recording.egress_id = egress_info.egress_id
+        if recording is not None:
+            _update_recording(recording, egress_info)
 
 
 class LiveKitWebhookView(APIView):
@@ -627,22 +735,9 @@ class LiveKitWebhookView(APIView):
         except Exception:
             return Response({'detail': 'Недействительная подпись webhook.'}, status=401)
 
-        auto_record = False
-        if event.event == 'participant_joined' and event.participant.identity.isdecimal():
-            candidate = LiveSession.objects.select_related(
-                'lesson__module', 'group__course',
-            ).filter(room_name=event.room.name).first()
-            identity = event.participant.identity
-            user = get_user_model().objects.filter(pk=int(identity)).first() if len(identity) <= 18 else None
-            if candidate and (
-                candidate.status != LiveSession.Status.ACTIVE
-                or not user or not user.is_active or not can_access_session(user, candidate)
-                or (candidate.recording_enabled and not candidate.participants.filter(
-                    user=user, recording_consent_at__isnull=False,
-                ).exists())
-            ):
-                result = disconnect_media(candidate.room_name, identity)
-                return Response(status=503 if result == 'failed' else 200)
+        rejected = _reject_invalid_join(event)
+        if rejected is not None:
+            return rejected
 
         event_id = event.id or f'{event.event}:{event.created_at}'
         try:
@@ -651,45 +746,8 @@ class LiveKitWebhookView(APIView):
                 egress_info = getattr(event, 'egress_info', None)
                 room_name = getattr(event.room, 'name', '') or getattr(egress_info, 'room_name', '')
                 session = LiveSession.objects.select_for_update().get(room_name=room_name)
-                identity = getattr(event.participant, 'identity', '')
-                if identity.isascii() and identity.isdecimal() and len(identity) <= 18 and event.event in {
-                    'participant_joined', 'participant_left',
-                }:
-                    participant, _ = SessionParticipant.objects.select_for_update().get_or_create(
-                        session=session,
-                        user_id=int(identity),
-                    )
-                    now = timezone.now()
-                    if event.event == 'participant_joined':
-                        participant.first_joined_at = participant.first_joined_at or now
-                        participant.last_joined_at = now
-                        participant.left_at = None
-                        participant.status = SessionParticipant.Status.PRESENT
-                        auto_record = session.recording_enabled and participant.user_id == session.teacher_id
-                    else:
-                        participant.left_at = now
-                        participant.status = SessionParticipant.Status.LEFT
-                    participant.save()
-                    AuditLog.objects.create(
-                        actor=None, action=AuditLog.Action.PARTICIPANT_CHANGED,
-                        target_type='SessionParticipant', target_id=participant.id,
-                        details={'status': participant.status},
-                    )
-                if egress_info and event.event in {'egress_started', 'egress_updated', 'egress_ended'}:
-                    recording = LessonRecording.objects.select_for_update().filter(
-                        session=session,
-                        egress_id=egress_info.egress_id,
-                    ).first()
-                    if recording is None:
-                        file_output = egress_info.room_composite.file_outputs
-                        if file_output:
-                            recording = session.recordings.select_for_update().filter(
-                                file_key=Path(file_output[0].filepath).name, egress_id__isnull=True,
-                            ).first()
-                            if recording:
-                                recording.egress_id = egress_info.egress_id
-                    if recording is not None:
-                        _update_recording(recording, egress_info)
+                auto_record = _apply_participant_event(event, session)
+                _apply_egress_event(event, session, egress_info)
         except LiveSession.DoesNotExist:
             return Response({'detail': 'Неизвестная комната.'}, status=404)
         except IntegrityError:

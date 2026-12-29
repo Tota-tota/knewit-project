@@ -1,9 +1,10 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from django.test import SimpleTestCase
 
-from .views import _complete_mp4
+from .views import _complete_mp4, _recording_file
 
 
 def box(kind, payload):
@@ -11,6 +12,13 @@ def box(kind, payload):
 
 
 class RecordingMP4Tests(SimpleTestCase):
+    def test_storage_error_is_logged_without_exposing_the_path(self):
+        with patch.object(Path, 'resolve', side_effect=OSError('/private/storage/recording.mp4')):
+            with self.assertLogs('apps.classroom.views', level='WARNING') as logged:
+                self.assertIsNone(_recording_file('recording.mp4'))
+        self.assertIn('OSError', logged.output[0])
+        self.assertNotIn('/private/storage', logged.output[0])
+
     def test_accepts_complete_top_level_boxes(self):
         data = box(b'ftyp', b'isom') + box(b'mdat', b'media bytes') + box(b'moov', b'metadata')
         with TemporaryDirectory() as directory:

@@ -20,6 +20,22 @@ STUDENTS = [f'knewit_demo_student_{index:02d}' for index in range(1, 10)]
 OUTSIDER = 'knewit_demo_outsider'
 
 
+def _require_demo_database(confirmed_name):
+    if (confirmed_name != DEMO_DATABASE or connection.vendor != 'postgresql'
+            or connection.settings_dict['NAME'] != DEMO_DATABASE):
+        raise CommandError('Select PostgreSQL knewit_demo and confirm its name explicitly.')
+    with connection.cursor() as cursor:
+        cursor.execute('SELECT current_database()')
+        if cursor.fetchone()[0] != DEMO_DATABASE:
+            raise CommandError('Connected database is not knewit_demo.')
+
+
+def _credentials_target(target):
+    if not target.is_absolute() or target.resolve().is_relative_to(settings.BASE_DIR):
+        raise CommandError('Provide an absolute credentials path outside the repository.')
+    return target
+
+
 class Command(BaseCommand):
     help = 'Create a synthetic classroom fixture in the dedicated knewit_demo PostgreSQL database.'
 
@@ -28,17 +44,8 @@ class Command(BaseCommand):
         parser.add_argument('--credentials-file', type=Path, required=True)
 
     def handle(self, *args, **options):
-        if (options['confirm_demo_database'] != DEMO_DATABASE or connection.vendor != 'postgresql'
-                or connection.settings_dict['NAME'] != DEMO_DATABASE):
-            raise CommandError('Select PostgreSQL knewit_demo and confirm its name explicitly.')
-        with connection.cursor() as cursor:
-            cursor.execute('SELECT current_database()')
-            if cursor.fetchone()[0] != DEMO_DATABASE:
-                raise CommandError('Connected database is not knewit_demo.')
-
-        target = options['credentials_file']
-        if not target.is_absolute() or target.resolve().is_relative_to(settings.BASE_DIR):
-            raise CommandError('Provide an absolute credentials path outside the repository.')
+        _require_demo_database(options['confirm_demo_database'])
+        target = _credentials_target(options['credentials_file'])
         users = get_user_model()
         names = [TEACHER, *STUDENTS, OUTSIDER]
         with transaction.atomic():

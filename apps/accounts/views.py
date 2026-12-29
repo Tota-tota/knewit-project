@@ -179,30 +179,40 @@ def classroom_schedule(request, lesson_id):
                                     target_type='LiveSession', target_id=session.pk)
     return redirect('classroom:session-room', pk=session.pk)
 
-@login_required
-def manager_dashboard(request):
-    if not request.user.role == "manager":
-        raise PermissionDenied
-
+def _manager_week_bounds(week):
     selected_date = timezone.localdate()
-    if request.GET.get('week'):
+    if week:
         try:
-            selected_date = date.fromisoformat(request.GET['week'])
-            if selected_date.isoformat() != request.GET['week']:
+            selected_date = date.fromisoformat(week)
+            if selected_date.isoformat() != week:
                 raise ValueError
-        except ValueError:
-            return HttpResponseBadRequest('Выберите дату в формате ГГГГ-ММ-ДД.')
+        except ValueError as exc:
+            raise ValueError('Выберите дату в формате ГГГГ-ММ-ДД.') from exc
     try:
         monday = selected_date - timedelta(days=selected_date.weekday())
-        next_monday = monday + timedelta(days=7)
-    except OverflowError:
-        return HttpResponseBadRequest('Дата выходит за пределы календаря.')
+        return monday, monday + timedelta(days=7)
+    except OverflowError as exc:
+        raise ValueError('Дата выходит за пределы календаря.') from exc
 
-    teacher_id = request.GET.get('teacher', '')
-    group_id = request.GET.get('group', '')
-    for value in (teacher_id, group_id):
+
+def _manager_filter_ids(params):
+    ids = params.get('teacher', ''), params.get('group', '')
+    for value in ids:
         if value and (not value.isascii() or not value.isdecimal() or len(value) > 18):
-            return HttpResponseBadRequest('Выберите преподавателя и группу из списка.')
+            raise ValueError('Выберите преподавателя и группу из списка.')
+    return ids
+
+
+@login_required
+def manager_dashboard(request):
+    if request.user.role != "manager":
+        raise PermissionDenied
+
+    try:
+        monday, next_monday = _manager_week_bounds(request.GET.get('week'))
+        teacher_id, group_id = _manager_filter_ids(request.GET)
+    except ValueError as exc:
+        return HttpResponseBadRequest(str(exc))
 
     sessions = LiveSession.objects.all()
     teachers = get_user_model().objects.filter(hosted_live_sessions__isnull=False).distinct()

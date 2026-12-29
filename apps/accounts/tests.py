@@ -1,5 +1,8 @@
+from datetime import timedelta
+
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 from apps.accounts.models import User
 from apps.assignments.models import Assignment, Submission
 from apps.classroom.models import LessonRecording, LiveSession
@@ -100,3 +103,43 @@ class LearningDashboardOverviewTests(TestCase):
         self.assertEqual(response.context['overview']['recording_count'], 1)
         self.assertContains(response, 'Циклы: практика')
         self.assertNotContains(response, 'Секретное задание')
+
+    def test_upcoming_deadlines_exclude_overdue_assignments_and_sort_by_deadline(self):
+        now = timezone.now()
+        self.assignment.deadline = now + timedelta(days=3)
+        self.assignment.save(update_fields=['deadline'])
+        earlier = Assignment.objects.create(
+            task_name='Следующее задание', author=self.teacher, group=self.group,
+            deadline=now + timedelta(days=1),
+        )
+        Assignment.objects.bulk_create([
+            Assignment(
+                task_name=f'Просроченное задание {index}', author=self.teacher,
+                group=self.group, deadline=now - timedelta(days=index),
+            )
+            for index in range(1, 6)
+        ])
+        for user in (self.teacher, self.student):
+            with self.subTest(role=user.role):
+                self.client.force_login(user)
+                response = self.client.get(reverse(f'{user.role}_dashboard'))
+                self.assertEqual(response.status_code, 200)
+                rows = response.context['dashboard_assignment_rows']
+                self.assertEqual([assignment.pk for assignment, _ in rows], [earlier.pk, self.assignment.pk])
+                self.assertContains(response, 'Просроченное задание 1')
+
+    def test_active_session_stays_first_with_five_newer_scheduled_sessions(self):
+        self.session.status = LiveSession.Status.ACTIVE
+        self.session.save(update_fields=['status'])
+        LiveSession.objects.bulk_create([
+            LiveSession(lesson_id=self.session.lesson_id, group=self.group, teacher=self.teacher)
+            for _ in range(5)
+        ])
+        for user in (self.teacher, self.student):
+            with self.subTest(role=user.role):
+                self.client.force_login(user)
+                response = self.client.get(reverse(f'{user.role}_dashboard'))
+                self.assertEqual(response.status_code, 200)
+                sessions = list(response.context['dashboard_sessions'])
+                self.assertEqual(len(sessions), 5)
+                self.assertEqual(sessions[0].pk, self.session.pk)

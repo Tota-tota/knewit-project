@@ -4,7 +4,7 @@ from django.shortcuts import render, redirect
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.db.models import OuterRef, Subquery
+from django.db.models import Case, OuterRef, Subquery, Value, When
 from django.db.models.functions import Coalesce
 from django.http import Http404, HttpResponseBadRequest, HttpResponseNotAllowed
 from django.contrib import messages
@@ -96,13 +96,14 @@ def _learning_overview(courses, groups, sessions, assignments, latest, teacher):
     pending_reviews = Submission.objects.filter(
         assignment__in=assignments, status=Submission.Status.SUBMITTED,
     ) if teacher else Submission.objects.none()
-    dashboard_assignments = assignments.select_related('group', 'group__course').order_by('deadline', 'pk')[:5]
+    dashboard_assignments = assignments.filter(deadline__gte=timezone.now()).order_by('deadline', 'pk')[:5]
     dashboard_assignment_rows = [
         (assignment, latest.get(assignment.pk)) for assignment in dashboard_assignments
     ]
+    active_first = Case(When(status=LiveSession.Status.ACTIVE, then=Value(0)), default=Value(1))
     dashboard_sessions = sessions.exclude(
         status=LiveSession.Status.ENDED,
-    ).select_related('group', 'lesson').order_by('-status', '-created_at', '-pk')[:5]
+    ).select_related('group', 'lesson').order_by(active_first, '-created_at', '-pk')[:5]
     recordings = LessonRecording.objects.filter(
         session__in=sessions, status=LessonRecording.Status.READY,
     )
@@ -119,7 +120,6 @@ def _learning_overview(courses, groups, sessions, assignments, latest, teacher):
         'dashboard_assignment_rows': dashboard_assignment_rows,
         'dashboard_recordings': recordings.select_related('session__lesson', 'session__group')
         .order_by('-created_at', '-pk')[:5],
-        'now': timezone.now(),
     }
 
 

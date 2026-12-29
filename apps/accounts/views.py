@@ -6,7 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db.models import OuterRef, Subquery
 from django.db.models.functions import Coalesce
-from django.http import HttpResponseBadRequest, HttpResponseNotAllowed
+from django.http import Http404, HttpResponseBadRequest, HttpResponseNotAllowed
 from django.contrib import messages
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -53,40 +53,86 @@ def student_dashboard(request):
     return learning_dashboard(request, teacher=False)
 
 
-def learning_dashboard(request, teacher):
-    user = request.user
-    courses = get_available_courses(user)
-    groups = get_available_groups(user)
-    lessons = get_available_lessons(user)
-    sessions = sessions_for_user(user)
-    assignments = Assignment.objects.filter(author=user) if teacher else _student_assignments(user)
-    selected_course = selected_group = selected_lesson = None
+def _dashboard_filters(params):
+    filters = {}
     for key in ('course', 'group', 'lesson'):
-        value = request.GET.get(key)
-        if value is not None and (not value.isascii() or not value.isdecimal() or len(value) > 18):
-            from django.http import Http404
+        value = params.get(key)
+        if value is None:
+            continue
+        if not value.isascii() or not value.isdecimal() or len(value) > 18:
             raise Http404
-    if 'group' in request.GET:
-        selected_group = get_object_or_404(groups, pk=request.GET['group'])
+        filters[key] = value
+    return filters
+
+
+def _filter_learning_dashboard(filters, courses, groups, lessons, sessions, assignments):
+    selected_lesson = None
+    if 'group' in filters:
+        selected_group = get_object_or_404(groups, pk=filters['group'])
         groups = groups.filter(pk=selected_group.pk)
         courses = courses.filter(pk=selected_group.course_id)
         sessions = sessions.filter(group=selected_group)
         assignments = assignments.filter(group=selected_group)
-    if 'course' in request.GET:
-        courses = courses.filter(pk=request.GET['course'])
-    if 'lesson' in request.GET:
-        selected_lesson = get_object_or_404(lessons.filter(module__course__in=courses), pk=request.GET['lesson'])
+    if 'course' in filters:
+        courses = courses.filter(pk=filters['course'])
+    if 'lesson' in filters:
+        selected_lesson = get_object_or_404(lessons.filter(module__course__in=courses), pk=filters['lesson'])
         courses = courses.filter(pk=selected_lesson.module.course_id)
         sessions = sessions.filter(lesson=selected_lesson)
-    if any(key in request.GET for key in ('course', 'group', 'lesson')):
+    if filters:
         selected_course = get_object_or_404(courses)
         groups = groups.filter(course=selected_course)
         assignments = assignments.filter(group__course=selected_course)
         sessions = sessions.filter(group__course=selected_course)
-    latest = {}
-    if not teacher:
-        for submission in Submission.objects.filter(student=user, assignment__in=assignments).order_by('attempt'):
-            latest[submission.assignment_id] = submission
+    return courses, groups, sessions, assignments, selected_lesson
+
+
+def _latest_dashboard_submissions(user, assignments):
+    submissions = Submission.objects.filter(student=user, assignment__in=assignments).order_by('attempt')
+    return {submission.assignment_id: submission for submission in submissions}
+
+
+def _learning_overview(courses, groups, sessions, assignments, latest, teacher):
+    pending_reviews = Submission.objects.filter(
+        assignment__in=assignments, status=Submission.Status.SUBMITTED,
+    ) if teacher else Submission.objects.none()
+    dashboard_assignments = assignments.select_related('group', 'group__course').order_by('deadline', 'pk')[:5]
+    dashboard_assignment_rows = [
+        (assignment, latest.get(assignment.pk)) for assignment in dashboard_assignments
+    ]
+    dashboard_sessions = sessions.exclude(
+        status=LiveSession.Status.ENDED,
+    ).select_related('group', 'lesson').order_by('-status', '-created_at', '-pk')[:5]
+    recordings = LessonRecording.objects.filter(
+        session__in=sessions, status=LessonRecording.Status.READY,
+    )
+    overview = {
+        'course_count': courses.count(),
+        'group_count': groups.count(),
+        'assignment_count': assignments.count(),
+        'pending_review_count': pending_reviews.count(),
+        'recording_count': recordings.count(),
+    }
+    return {
+        'overview': overview,
+        'dashboard_sessions': dashboard_sessions,
+        'dashboard_assignment_rows': dashboard_assignment_rows,
+        'dashboard_recordings': recordings.select_related('session__lesson', 'session__group')
+        .order_by('-created_at', '-pk')[:5],
+        'now': timezone.now(),
+    }
+
+
+def learning_dashboard(request, teacher):
+    user = request.user
+    lessons = get_available_lessons(user)
+    overview_sessions = sessions_for_user(user)
+    overview_assignments = Assignment.objects.filter(author=user) if teacher else _student_assignments(user)
+    courses, groups, sessions, assignments, selected_lesson = _filter_learning_dashboard(
+        _dashboard_filters(request.GET), get_available_courses(user), get_available_groups(user),
+        lessons, overview_sessions, overview_assignments,
+    )
+    latest = {} if teacher else _latest_dashboard_submissions(user, overview_assignments)
     return render(request, 'dashboard/teacher.html' if teacher else 'dashboard/student.html', {
         'teaching': teacher,
         'courses': courses,
@@ -100,6 +146,7 @@ def learning_dashboard(request, teacher):
         'reviews': Submission.objects.filter(
             assignment__in=assignments, status=Submission.Status.SUBMITTED,
         ).select_related('assignment', 'student') if teacher else [],
+        **_learning_overview(courses, groups, overview_sessions, overview_assignments, latest, teacher),
     })
 
 

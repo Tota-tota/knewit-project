@@ -29,9 +29,9 @@
         {% for assignment, submission in dashboard_assignment_rows %}
           <p>
             <a href="{% if teaching %}{% url 'task_detail' assignment.id %}{% elif submission %}{% url 'my_submission' assignment.id %}{% else %}{% url 'submit_task' assignment.id %}{% endif %}">{{ assignment.task_name }}</a><br>
-            <span class="small {% if assignment.deadline < now and not submission %}text-danger{% else %}text-muted{% endif %}">{{ assignment.deadline|date:'d.m.Y H:i' }}{% if submission %} · {{ submission.get_status_display }}{% elif assignment.deadline < now %} · просрочено{% endif %}</span>
+            <span class="small text-muted">{{ assignment.deadline|date:'d.m.Y H:i' }}{% if submission %} · {{ submission.get_status_display }}{% endif %}</span>
           </p>
-        {% empty %}<p class="text-muted mb-0">Нет доступных заданий.</p>{% endfor %}
+        {% empty %}<p class="text-muted mb-0">Нет предстоящих дедлайнов.</p>{% endfor %}
       </div>
     </div>
     <div class="col-xl-4 mb-3">

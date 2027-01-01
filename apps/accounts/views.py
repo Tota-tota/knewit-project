@@ -88,7 +88,9 @@ def _filter_learning_dashboard(filters, courses, groups, lessons, sessions, assi
 
 
 def _latest_dashboard_submissions(user, assignments):
-    submissions = Submission.objects.filter(student=user, assignment__in=assignments).order_by('attempt')
+    submissions = Submission.objects.filter(
+        student=user, assignment__in=assignments,
+    ).order_by('assignment_id', '-attempt').distinct('assignment_id')
     return {submission.assignment_id: submission for submission in submissions}
 
 

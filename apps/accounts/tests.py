@@ -104,6 +104,40 @@ class LearningDashboardOverviewTests(TestCase):
         self.assertContains(response, 'Циклы: практика')
         self.assertNotContains(response, 'Секретное задание')
 
+    def test_student_dashboard_shows_own_latest_attempt_for_each_assignment(self):
+        peer = User.objects.create_user(username='student-peer', role='student')
+        Enrollment.objects.create(group=self.group, student=peer)
+        second_assignment = Assignment.objects.create(
+            task_name='Вторая практика', author=self.teacher, group=self.group,
+        )
+        Submission.objects.create(
+            assignment=self.assignment, student=self.student, description='Первая попытка',
+            status=Submission.Status.NEEDS_REVISION, teacher_comment='Старый комментарий',
+        )
+        latest = Submission.objects.create(
+            assignment=self.assignment, student=self.student, attempt=2,
+            description='Исправленная работа', status=Submission.Status.ACCEPTED,
+            teacher_comment='Актуальный комментарий',
+        )
+        Submission.objects.create(
+            assignment=self.assignment, student=peer, attempt=3,
+            description='Чужая работа', teacher_comment='Чужой комментарий',
+        )
+        second = Submission.objects.create(
+            assignment=second_assignment, student=self.student, description='Отдельная работа',
+        )
+
+        self.client.force_login(self.student)
+        response = self.client.get(reverse('student_dashboard'))
+
+        self.assertEqual(response.status_code, 200)
+        expected = {self.assignment.pk: latest, second_assignment.pk: second}
+        for key in ('assignment_rows', 'dashboard_assignment_rows'):
+            self.assertEqual({assignment.pk: submission for assignment, submission in response.context[key]}, expected)
+        self.assertContains(response, 'Актуальный комментарий')
+        self.assertNotContains(response, 'Старый комментарий')
+        self.assertNotContains(response, 'Чужой комментарий')
+
     def test_upcoming_deadlines_exclude_overdue_assignments_and_sort_by_deadline(self):
         now = timezone.now()
         self.assignment.deadline = now + timedelta(days=3)
